@@ -36,28 +36,28 @@ function initSidebar() {
             { href: '/marketplace.html', text: '🛒 Marketplace', id: 'nav-marketplace', badge: 'NEW' },
             { href: '/map.html', text: '📍 Live GPS Tracker', id: 'nav-map' },
             { href: '/soil-testing.html', text: '🧪 Soil Testing', id: 'nav-soil' },
-            { href: '/analytics.html', text: '📈 Analytics', id: 'nav-analytics', badge: 'NEW' },
+            { href: '/flood.html', text: '🌊 Flood Analysis', id: 'nav-flood' },
+            { href: '/dashboard.html#satellite-scan', text: '🛰️ Satellite Scan', id: 'nav-satellite' },
+            { href: '/insurance.html', text: '🛡️ Crop Insurance', id: 'nav-insurance', badge: 'NEW' },
             { href: '/profile.html', text: '👤 Profile', id: 'nav-profile' },
-            { href: '/settings.html', text: '⚙️ Settings', id: 'nav-settings' }
+            { href: '/analytics.html', text: '📈 Analytics', id: 'nav-analytics', badge: 'NEW' }
         ];
     }
 
     // Generate HTML
     let html = '';
     links.forEach(link => {
-        // Handle path matching (e.g., /dashboard.html or /dashboard)
         const isActive = (currentPath === link.href || currentPath === link.href.replace('.html', '')) ? 'active' : '';
         const badge = link.badge ? `<small style="color:#00F0FF;font-size:0.6rem;font-weight:bold;margin-left:5px;">(${link.badge})</small>` : '';
         html += `<a href="${link.href}" class="${isActive}" id="${link.id}">${link.text}${badge}</a>`;
     });
 
-    // Spacer block
-    html += `<div style="flex:1"></div>`;
+    // Spacer block (fixed for mobile visibility)
+    html += `<div class="sidebar-spacer"></div>`;
 
     // Static Bottom links
     html += `
         <a href="#" onclick="if(window.logout) window.logout(); else { localStorage.removeItem('agri_current_user'); window.location.href='/login.html'; } return false;" style="color:var(--muted)">🚪 Logout</a>
-        <a href="/">🔙 Back to Home</a>
     `;
 
     sidebarNav.innerHTML = html;

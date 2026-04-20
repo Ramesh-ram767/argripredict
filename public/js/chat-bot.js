@@ -318,11 +318,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    function appendMsg(text, sender) {
+    function appendMsg(text, sender, useTypewriter = false) {
         const div = document.createElement('div');
         div.className = `msg msg-${sender}`;
         
-        // Remove code block backticks if present from API
         let displayHtml = text.replace(/```html/g, '').replace(/```/g, '');
         
         // Parse Video Embeds
@@ -337,14 +336,35 @@ document.addEventListener('DOMContentLoaded', () => {
         displayHtml = displayHtml.replace(/\[No_BTN\]/g, `<button class="chat-choice-btn" onclick="document.getElementById('chat-input').value='No, I need more help.'; document.getElementById('send-btn').click();" style="background-color: #DC2626; color: white; border: none; padding: 5px 15px; border-radius: 4px; margin: 4px 2px; cursor: pointer; font-size: 0.85rem;">No</button>`);
 
         if (sender === 'bot') {
-            // Strip placeholders before sending to TTS
             let plainTextForAudio = text.replace(/\[VIDEO:[^\]]+\]/g, '').replace(/\[Yes_BTN\]|\[No_BTN\]/g, '').trim();
             const safeText = encodeURIComponent(plainTextForAudio.replace(/"/g, '&quot;').replace(/'/g, '&#39;'));
-            displayHtml += ` <span class="audio-play" onclick="speakText(decodeURIComponent('${safeText}'), '${langSelect.value}')">🔊 Play</span>`;
+            const audioBtnHtml = ` <span class="audio-play" onclick="speakText(decodeURIComponent('${safeText}'), '${langSelect.value}')">🔊 Play</span>`;
+            
+            if (useTypewriter) {
+                body.appendChild(div);
+                let i = 0;
+                // Since displayHtml might contain HTML tags (for videos/buttons), we need to handle it carefully. 
+                // For a simple typewriter, we can just set innerHTML after a delay, but here we just do a quick simplified version.
+                function type() {
+                    if (i <= displayHtml.length) {
+                        div.innerHTML = displayHtml.substring(0, i);
+                        body.scrollTop = body.scrollHeight;
+                        i++;
+                        setTimeout(type, 15);
+                    } else {
+                        div.innerHTML += audioBtnHtml;
+                        body.scrollTop = body.scrollHeight;
+                    }
+                }
+                type();
+            } else {
+                div.innerHTML = displayHtml + audioBtnHtml;
+                body.appendChild(div);
+            }
+        } else {
+            div.innerHTML = displayHtml;
+            body.appendChild(div);
         }
-        
-        div.innerHTML = displayHtml;
-        body.appendChild(div);
         body.scrollTop = body.scrollHeight;
     }
 
@@ -375,18 +395,10 @@ document.addEventListener('DOMContentLoaded', () => {
         imgPreviewContainer.style.display = 'none';
 
         const loadingDiv = document.createElement('div');
-        loadingDiv.className = 'msg msg-bot';
-        loadingDiv.innerText = 'Thinking...';
+        loadingDiv.className = 'msg msg-bot typing-indicator';
+        loadingDiv.innerHTML = '<span></span><span></span><span></span>';
         body.appendChild(loadingDiv);
         body.scrollTop = body.scrollHeight;
-        
-        // Let the user know if a retry is happening in the background
-        const loadingInterval = setInterval(() => {
-            if(loadingDiv.innerText === 'Thinking...') {
-                loadingDiv.innerText = 'Analyzing data... (This may take up to 30s if network is busy)';
-                body.scrollTop = body.scrollHeight;
-            }
-        }, 10000);
         
         try {
             let code = 'en';
@@ -405,15 +417,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 })
             });
 
-            if(!res.ok) {
-                throw new Error("Backend API responded with error.");
-            }
+            if(!res.ok) throw new Error("Backend API responded with error.");
 
             const data = await res.json();
             const reply = data.answer || "I'm sorry, I don't have information about that right now.";
 
             body.removeChild(loadingDiv);
-            appendMsg(reply, 'bot');
+            
+            // Bot Response with Typewriter Effect
+            appendMsg(reply, 'bot', true);
             
             // Auto play if the global audio toggle is ON
             if (autoPlayAudio) {

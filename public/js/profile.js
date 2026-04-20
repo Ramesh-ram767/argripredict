@@ -4,34 +4,8 @@ document.addEventListener('DOMContentLoaded', () => {
     
     const user = JSON.parse(userStr);
     
-    // Inject correct sidebar links based on role
-    const sidebar = document.getElementById('dynamic-sidebar');
-    if (user.role === 'admin') {
-        sidebar.innerHTML = `
-            <a href="/admin.html">👑 Overview</a>
-            <a href="/profile.html" class="active">👤 Profile Settings</a>
-            <div style="flex:1"></div>
-            <a href="#" onclick="logout(); return false;" style="color:var(--muted)">🚪 Logout</a>
-        `;
-    } else if (user.role === 'guider') {
-        sidebar.innerHTML = `
-            <a href="/guider.html">👨‍🌾 Farmer Issues</a>
-            <a href="/guider-test.html">📝 View Certification</a>
-            <a href="/profile.html" class="active">👤 Profile Settings</a>
-            <div style="flex:1"></div>
-            <a href="#" onclick="logout(); return false;" style="color:var(--muted)">🚪 Logout</a>
-        `;
-    } else {
-        sidebar.innerHTML = `
-            <a href="/dashboard.html">📊 Dashboard</a>
-            <a href="/prediction.html">🌱 AI Crop Prediction</a>
-            <a href="/map.html">📍 Live GPS Tracker</a>
-            <a href="/soil-testing.html">🧪 Soil Testing</a>
-            <a href="/profile.html" class="active">👤 Profile Settings</a>
-            <div style="flex:1"></div>
-            <a href="#" onclick="logout(); return false;" style="color:var(--muted)">🚪 Logout</a>
-        `;
-    }
+    // Sidebar is handled via navigation.js and sync_sb.js
+    // We remove the broken dynamic-sidebar injection that caused script crashes.
 
     // Populate Identity
     document.getElementById('prof-name').innerText = user.name;
@@ -47,24 +21,38 @@ document.addEventListener('DOMContentLoaded', () => {
     themeInput.value = localStorage.getItem('agripredict_theme') || 'light';
 
     // Save Settings
-    document.getElementById('profile-form').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const oldLang = localStorage.getItem('agripredict_lang');
-        localStorage.setItem('agripredict_lang', langInput.value);
-        localStorage.setItem('agripredict_theme', themeInput.value);
-        
-        // Apply instantly with animations
-        document.documentElement.setAttribute('data-theme', themeInput.value);
-        
-        const status = document.getElementById('prof-status');
-        status.style.display = 'inline';
-        
-        if (oldLang !== langInput.value) {
-            setTimeout(() => window.location.reload(), 500);
-        } else {
-            setTimeout(() => status.style.display = 'none', 3000);
-        }
-    });
+    const profileForm = document.getElementById('profile-form');
+    if (profileForm) {
+        profileForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const oldLang = localStorage.getItem('agripredict_lang');
+            const newLang = langInput.value;
+            const newTheme = themeInput.value;
+
+            localStorage.setItem('agripredict_lang', newLang);
+            localStorage.setItem('agripredict_theme', newTheme);
+            
+            // Apply instantly with smooth CSS transition
+            document.documentElement.style.transition = 'all 0.5s ease-in-out';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            
+            const status = document.getElementById('prof-status');
+            if (status) {
+                status.style.display = 'inline';
+                status.innerText = "Saving settings...";
+            }
+            
+            if (oldLang !== newLang) {
+                setTimeout(() => window.location.reload(), 800);
+            } else {
+                setTimeout(() => {
+                    if (status) status.innerText = "Settings Saved! ✅";
+                    setTimeout(() => { if (status) status.style.display = 'none'; }, 2000);
+                }, 500);
+            }
+        });
+    }
+
 
     // Fetch Profile Stats
     const fetchStats = async () => {

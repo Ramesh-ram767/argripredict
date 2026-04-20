@@ -313,16 +313,16 @@ async function loadDashboardWeather() {
                             animCanvas.classList.add('state-cloudy');
                         }
 
-                        // Inject to new Pill HUD IDs
+                        // Inject to new Pill HUD IDs with animation
                         const tEl = document.getElementById('anim-temp');
                         const hEl = document.getElementById('anim-hum');
                         const rEl = document.getElementById('anim-rain');
                         const wEl = document.getElementById('anim-wind');
 
-                        if(tEl) tEl.innerHTML = `${temp}°C`;
-                        if(hEl) hEl.innerHTML = `${humidity}%`;
-                        if(rEl) rEl.innerHTML = `${rainProb}%`;
-                        if(wEl) wEl.innerHTML = `${windSpeed} <small style="font-size:0.5em">km/h</small>`;
+                        if (tEl) window.animateCountUp(tEl, temp, 1500, '°C');
+                        if (hEl) window.animateCountUp(hEl, humidity, 1500, '%');
+                        if (rEl) window.animateCountUp(rEl, rainProb, 1500, '%');
+                        if (wEl) window.animateCountUp(wEl, windSpeed, 1500, ' <small style="font-size:0.5em">km/h</small>');
                     }
                 }
             } catch (e) {

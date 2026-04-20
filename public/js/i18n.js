@@ -1,9 +1,9 @@
 // Dictionary mappings for global translation
 const i18nDict = {
     "Dashboard Overview": { "hi": "डैशबोर्ड अवलोकन", "or": "ଡ୍ୟାସବୋର୍ଡ ସମୀକ୍ଷା", "te": "డాష్‌బోర్డ్ అవలోకనం" },
-    "Dashboard": { "hi": "डैशबोर्ड", "or": "ଡ୍ୟାସବୋର୍ଡ", "te": "డాష్‌బోర్డ్" },
+    "Dashboard": { "hi": "डैशबोर्ड", "or": "ଡ୍ୟାସବୋର୍ଡ", "te": "డాష్‌బోର୍డ్" },
     "AI Crop Prediction": { "hi": "AI फसल भविष्यवाणी", "or": "ଏଆଇ ଫସଲ ଭବିଷ୍ୟବାଣୀ", "te": "AI పంట అంచనా" },
-    "Weather & Soil Map": { "hi": "मौसम और मिट्टी का नक्शा", "or": "ପାଣିପାଗ ଏବଂ ମୃତ୍ତିକା ମାନଚିତ୍ର", "te": "వాతావరణం వ మ్యాప్" },
+    "Weather & Soil Map": { "hi": "मौसम और मिट्टी का नक्शा", "or": "ପାଣିପାଗ ଏବଂ ମୃତ୍ତିକା ମାନଚିତ୍ର", "te": "వాతଅవలోకనం" },
     "Profile Settings": { "hi": "प्रोफ़ाइल सेटिंग्स", "or": "ପ୍ରୋଫାଇଲ୍ ସେଟିଂସମୂହ", "te": "ప్రొఫైల్ సెట్టింగ్‌లు" },
     "Profile": { "hi": "प्रोफ़ाइल", "or": "ପ୍ରୋଫାଇଲ୍", "te": "ప్రొఫైల్" },
     "Analytics": { "hi": "एनालिटिक्स", "or": "ବିଶ୍ଳେଷଣ", "te": "విశ్లేషణలు" },
@@ -17,7 +17,7 @@ const i18nDict = {
     "Upload Photo": { "hi": "फ़ोटो अपलोड करें", "or": "ଫଟୋ ଅପଲୋଡ୍ କରନ୍ତୁ", "te": "ఫోటో అప్‌లోడ్ చేయండి" },
     "Language Preference": { "hi": "भाषा", "or": "ଭାଷା", "te": "భాష" },
     "App Theme": { "hi": "ऐप थीम", "or": "ଆପ୍ ଥିମ୍", "te": "యాప్ థీమ్" },
-    "Save Changes": { "hi": "परिवर्तन सहेजें", "or": "ପରିବର୍ତ୍ତନଗୁଡିକ ସେଭ୍ କରନ୍ତୁ", "te": "మార్పులను సేవ్ చేయండి" },
+    "Save Changes": { "hi": "परिवर्तन सहेजें", "or": "ପରିବର୍ତ୍ତନଗୁଡिको ସେଭ୍ କରନ୍ତୁ", "te": "మార్పులను సేవ్ చేయండి" },
     "Crop Type": { "hi": "फसल का प्रकार", "or": "ଫସଲର ପ୍ରକାର", "te": "పంట రకం" },
     "Nitrogen": { "hi": "नाइट्रोजन", "or": "ଯବକ୍ଷାରଜାନ", "te": "నత్రజని" },
     "Phosphorus": { "hi": "फास्फोरस", "or": "ଭାସ୍କର", "te": "భాస్వరం" },
@@ -31,27 +31,32 @@ const i18nDict = {
     "IoT Soil Tester": { "hi": "मिट्टी परीक्षक", "or": "ମୃତ୍ତିକା ପରୀକ୍ଷକ", "te": "నేల టెస్టర్" },
     "Crop Insurance": { "hi": "फसल बीमा", "or": "ଫସଲ ବୀମା", "te": "పంటల బీమా" },
     "Satellite Scan": { "hi": "सैटेलाइट स्कैन", "or": "ସାଟେଲାଇଟ୍ ସ୍କାନ୍", "te": "శాటిలైట్ స్కాన్" },
-    "Live GPS Tracker": { "hi": "लाइव जीपीएस ट्रैकर", "or": "ଲାଇଭ୍ ଜିପିଏସ୍ ଟ୍ରାକର୍", "te": "లైవ్ జిపిఎస్ ట్రాకర్" },
+    "Live GPS Tracker": { "hi": "लाइव जीपीएस ट्रैकर", "or": "ଲାଇଭ୍ ଜିପିଏସ୍ ଟ୍ରାକର୍", "te": "లావ్ జిపిఎస్ ట్రాకర్" },
     "Soil Testing": { "hi": "मिट्टी परीक्षण", "or": "ମୃତ୍ତିକା ପରୀକ୍ଷା", "te": "నేల పరీక్ష" },
     "Marketplace": { "hi": "बाज़ार", "or": "ବଜାର", "te": "మార్కెట్ ప్లేస్" },
     "Flood Cause": { "hi": "बाढ़ के कारण", "or": "ବନ୍ୟା କାରଣ", "te": "వరద కారణాలు" },
-    "Flood Risk & Causes": { "hi": "बाढ़ जोखिम और कारण", "or": "ବନ୍ୟା ବିପଦ ଏବଂ କାରଣଗୁଡିକ", "te": "వరద ప్రమాదం & కారణాలు" }
+    "Flood Risk & Causes": { "hi": "बाढ़ जोखिम और कारण", "or": "ବନ୍ୟା ବିପଦ ଏବଂ କାରଣଗୁଡିକ", "te": "వరద ప్రమాదం & కారణాలు" },
+    "About": { "hi": "बारे में", "or": "ବିଷୟରେ", "te": "గురించి" },
+    "How It Works": { "hi": "यह कैसे काम करता है", "or": "ଏହା କିପରି କାମ କରେ", "te": "ఇది ఎలా పనిచేస్తుంది" },
+    "Outcomes": { "hi": "परिणाम", "or": "ଫଳାଫଳ", "te": "ఫలితాలు" },
+    "FAQ": { "hi": "सामान्य प्रश्न", "or": "ପ୍ରଶ୍ନୋତ୍ତର", "te": "తరచుగా అడిగే ప్రశ్నలు" },
+    "Get Started": { "hi": "शुरू करें", "or": "ଆରମ୍ଭ କରନ୍ତୁ", "te": "ప్రారంభించండి" },
+    "Open Dashboard": { "hi": "डैशबोर्ड खोलें", "or": "ଡ୍ୟାସବୋର୍ଡ ଖୋଲନ୍ତୁ", "te": "డాష్‌బోర్డ్ తెరవండి" },
+    "Grow Smarter": { "hi": "समझदारी से खेती करें", "or": "ବୁଦ୍ଧିମାନ ଭାବରେ ବଢ଼ନ୍ତୁ", "te": "తెలివిగా ఎదగండి" },
+    "Prediction Accuracy": { "hi": "भविष्यवाणी सटीकता", "or": "ଭବିଷ୍ୟବାଣୀ ସଠିକତା", "te": "అంచనా ఖచ్చితత్వం" }
 };
 
 function performI18nTranslation() {
     const lang = localStorage.getItem('agripredict_lang');
     if (!lang || lang === 'en') return;
 
-    // Recursive DOM replacement to protect HTML tags
     function translateNode(node) {
         if (node.nodeType === Node.TEXT_NODE) {
             let originalText = node.nodeValue;
             let replacedText = originalText;
             
-            // Do a simple substring replacement for each key in dictionary
             Object.keys(i18nDict).forEach(engKey => {
                 if (replacedText.includes(engKey) && i18nDict[engKey][lang]) {
-                    // Quick fix to avoid translating substrings in other words if it exactly matches or forms the bulk of the content
                     replacedText = replacedText.replace(engKey, i18nDict[engKey][lang]);
                 }
             });
@@ -60,10 +65,8 @@ function performI18nTranslation() {
                 node.nodeValue = replacedText;
             }
         } else if (node.nodeType === Node.ELEMENT_NODE) {
-            // Ignore script and style tags completely
             if (node.tagName === 'SCRIPT' || node.tagName === 'STYLE') return;
 
-            // Also translate placeholders
             if (node.tagName === 'INPUT' || node.tagName === 'TEXTAREA') {
                 if (node.placeholder) {
                     let replacedPlaceholder = node.placeholder;
@@ -78,7 +81,6 @@ function performI18nTranslation() {
                 }
             }
 
-            // Check children
             for (let child of node.childNodes) {
                 translateNode(child);
             }
@@ -88,8 +90,5 @@ function performI18nTranslation() {
     translateNode(document.body);
 }
 
-// Ensure execution immediately and after DOM content loads just to be safe
-document.addEventListener('DOMContentLoaded', () => setTimeout(performI18nTranslation, 100)); // small timeout ensures UI finishes injecting
-
-// Allow manual trigger if page elements load dynamically
+document.addEventListener('DOMContentLoaded', () => setTimeout(performI18nTranslation, 100));
 window.triggerTranslation = performI18nTranslation;

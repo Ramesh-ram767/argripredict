@@ -18,30 +18,30 @@ const pmfby = {
     renderStatus() {
         const d = this.state.statusData;
         if (!d) return;
-        const panel = document.getElementById('pmfby-status-panel');
-        const regEl = document.getElementById('pmfby-reg-status');
-        const riskEl = document.getElementById('pmfby-risk-level');
-        const alertBanner = document.getElementById('pmfby-alert-banner');
+        const regEl = document.getElementById('insurance-reg-status');
+        const riskEl = document.getElementById('insurance-risk-level');
+        const shield = document.getElementById('shield-container');
 
         // Registration String
-        regEl.innerText = d.insuranceStatus === 'registered' ? "Registered" : "Not Registered";
+        if (regEl) regEl.innerText = d.insuranceStatus === 'completed' ? "✅ Registered" : "⏳ Pending / Not Registered";
 
-        // Risk Level Styling
-        if (d.riskLevel === 'high') {
-            panel.style.borderLeftColor = '#DC2626'; // Red
-            riskEl.innerText = "High Risk";
-            riskEl.style.color = '#DC2626';
-            alertBanner.style.display = 'flex';
-        } else if (d.riskLevel === 'medium') {
-            panel.style.borderLeftColor = '#F59E0B'; // Yellow
-            riskEl.innerText = "Medium Risk";
-            riskEl.style.color = '#F59E0B';
-            alertBanner.style.display = 'none';
-        } else {
-            panel.style.borderLeftColor = '#10B981'; // Green
-            riskEl.innerText = "Low Risk";
-            riskEl.style.color = '#10B981';
-            alertBanner.style.display = 'none';
+        // Risk Level UI
+        if (riskEl && shield) {
+            shield.classList.remove('glow-calm', 'glow-warn', 'glow-alert');
+            
+            if (d.riskLevel === 'high') {
+                riskEl.innerText = "🚨 High Risk Detected";
+                riskEl.style.color = 'var(--red)';
+                shield.classList.add('glow-alert');
+            } else if (d.riskLevel === 'medium') {
+                riskEl.innerText = "⚠️ Medium Risk";
+                riskEl.style.color = 'var(--accent)';
+                shield.classList.add('glow-warn');
+            } else {
+                riskEl.innerText = "🟢 Low Risk (Safe)";
+                riskEl.style.color = 'var(--primary)';
+                shield.classList.add('glow-calm');
+            }
         }
     },
 

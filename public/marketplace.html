@@ -2,6 +2,7 @@
 <html lang="en">
 
 <head>
+    <script src="/js/global-init.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Agri Marketplace — AgriPredict</title>
@@ -111,6 +112,7 @@
         }
     </style>
     <link rel="stylesheet" href="/css/flood.css">
+    <link rel="stylesheet" href="/css/animations.css">
 </head>
 
 <body>
@@ -129,7 +131,7 @@
                 <a href="/insurance.html">🛡️ Crop Insurance <small style="color:#00F0FF;font-size:0.6rem;font-weight:bold;">(NEW)</small></a>
                 <a href="/profile.html">👤 Profile</a>
                 <a href="/analytics.html">📈 Analytics</a>
-                <div style="flex:1"></div>
+                <div class="sidebar-spacer"></div>
                 <a href="#" onclick="logout(); return false;" style="color:var(--muted)">🚪 Logout</a>
             </nav>
         </aside>
@@ -284,5 +286,7 @@
     <script src="/js/market-data.js"></script>
     <script src="/js/marketplace.js"></script>
     <script src="/js/chat-bot.js"></script>
+    <script src="/js/utils.js"></script>
+    <script src="/js/i18n.js"></script>
 </body>
 </html>

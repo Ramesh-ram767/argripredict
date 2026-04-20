@@ -14,6 +14,40 @@
   --text: #F0E8D5;
 }
 
+/* Theme Overlays for Landing Page */
+[data-theme="dark"] {
+  --soil: #020617;
+  --earth: #0f172a;
+  --bark: #1e293b;
+  --mud: #334155;
+  --moss: #166534;
+  --leaf: #15803d;
+  --sprout: #22c55e;
+  --lime: #4ade80;
+  --cream: #f8fafc;
+  --wheat: #94a3b8;
+  --amber: #f59e0b;
+  --muted: #64748b;
+  --text: #f1f5f9;
+}
+
+[data-theme="nature"] {
+  --soil: #1a2e1a;
+  --earth: #2d4a2d;
+  --bark: #3e5a3e;
+  --mud: #4e6a4e;
+  --moss: #22543d;
+  --leaf: #276749;
+  --sprout: #48bb78;
+  --lime: #68d391;
+  --cream: #f0fff4;
+  --wheat: #c6f6d5;
+  --amber: #ecc94b;
+  --muted: #81e6d9;
+  --text: #f0fff4;
+}
+
+
 *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
 
 html { scroll-behavior: smooth; }
@@ -65,14 +99,14 @@ nav {
 nav.scrolled { background: rgba(28,18,8,0.97); border-bottom: 1px solid rgba(122,182,72,0.15); }
 .nav-logo {
   font-family: 'Playfair Display', serif;
-  font-size: 1.4rem; font-weight: 900;
+  font-size: 2.2rem; font-weight: 900;
   color: var(--cream);
-  display: flex; align-items: center; gap: 0.5rem;
+  display: flex; align-items: center; gap: 0.6rem;
   text-decoration: none;
 }
 .nav-logo span { color: var(--lime); }
 .logo-dot {
-  width: 8px; height: 8px; border-radius: 50%;
+  width: 12px; height: 12px; border-radius: 50%;
   background: var(--lime);
   animation: pulse 2s infinite;
 }

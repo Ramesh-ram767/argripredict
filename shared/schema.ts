@@ -165,6 +165,7 @@ export const healthyCropData = mysqlTable("healthy_crop_data", {
 // [NEW] Marketplace - Crop Listings
 export const cropListings = mysqlTable("crop_listings", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
+  userId: varchar("user_id", { length: 36 }).references(() => users.id),
   cropName: varchar("crop_name", { length: 150 }).notNull(),
   category: varchar("category", { length: 100 }).notNull(),
   quantity: float("quantity").notNull(),
@@ -176,12 +177,14 @@ export const cropListings = mysqlTable("crop_listings", {
   sellerName: varchar("seller_name", { length: 150 }).notNull(),
   phone: varchar("phone", { length: 50 }).notNull(),
   notes: text("notes"),
+  status: varchar("status", { length: 50 }).notNull().default("active"), // active, sold, archived
   createdAt: timestamp("created_at").defaultNow(),
 });
 
 // [NEW] Marketplace - Agri Tools
 export const agriTools = mysqlTable("agri_tools", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
+  userId: varchar("user_id", { length: 36 }).references(() => users.id),
   toolName: varchar("tool_name", { length: 150 }).notNull(),
   category: varchar("category", { length: 100 }).notNull(),
   rentPricePerDay: float("rent_price_per_day").default(0),
@@ -191,12 +194,14 @@ export const agriTools = mysqlTable("agri_tools", {
   ownerName: varchar("owner_name", { length: 150 }).notNull(),
   phone: varchar("phone", { length: 50 }).notNull(),
   availability: varchar("availability", { length: 50 }).default("Available"),
+  status: varchar("status", { length: 50 }).notNull().default("active"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
 // [NEW] Marketplace - Cattle & Pets
 export const animalListings = mysqlTable("animal_listings", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
+  userId: varchar("user_id", { length: 36 }).references(() => users.id),
   animalType: varchar("animal_type", { length: 100 }).notNull(),
   breed: varchar("breed", { length: 100 }).notNull(),
   age: varchar("age", { length: 50 }).notNull(),
@@ -207,6 +212,7 @@ export const animalListings = mysqlTable("animal_listings", {
   district: varchar("district", { length: 100 }).notNull(),
   sellerName: varchar("seller_name", { length: 150 }).notNull(),
   phone: varchar("phone", { length: 50 }).notNull(),
+  status: varchar("status", { length: 50 }).notNull().default("active"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

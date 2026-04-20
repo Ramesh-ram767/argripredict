@@ -10,6 +10,7 @@ import { db } from "./db";
 import { eq, and } from "drizzle-orm";
 import { exec } from "child_process";
 import util from "util";
+import twilio from "twilio";
 
 const execAsync = util.promisify(exec);
 
@@ -1228,9 +1229,10 @@ Modal Price: ₹{Value}
   });
 
   // Marketplace Routes
-  app.post('/api/marketplace/crops', isAuthenticated, async (req, res) => {
+  app.post('/api/marketplace/crops', isAuthenticated, async (req: any, res) => {
     try {
-      const data = insertCropListingSchema.parse(req.body);
+      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
+      const data = insertCropListingSchema.parse({ ...req.body, userId });
       const result = await storage.createCropListing(data);
       res.json(result);
     } catch (error) {
@@ -1248,9 +1250,10 @@ Modal Price: ₹{Value}
     }
   });
 
-  app.post('/api/marketplace/tools', isAuthenticated, async (req, res) => {
+  app.post('/api/marketplace/tools', isAuthenticated, async (req: any, res) => {
     try {
-      const data = insertAgriToolSchema.parse(req.body);
+      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
+      const data = insertAgriToolSchema.parse({ ...req.body, userId });
       const result = await storage.createAgriTool(data);
       res.json(result);
     } catch (error) {
@@ -1268,9 +1271,10 @@ Modal Price: ₹{Value}
     }
   });
 
-  app.post('/api/marketplace/animals', isAuthenticated, async (req, res) => {
+  app.post('/api/marketplace/animals', isAuthenticated, async (req: any, res) => {
     try {
-      const data = insertAnimalListingSchema.parse(req.body);
+      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
+      const data = insertAnimalListingSchema.parse({ ...req.body, userId });
       const result = await storage.createAnimalListing(data);
       res.json(result);
     } catch (error) {
@@ -1305,6 +1309,128 @@ Modal Price: ₹{Value}
       res.json(results);
     } catch (e) {
       res.status(500).json({ error: "Failed to fetch seeds" });
+    }
+  });
+
+  // New Management Routes
+  app.get('/api/marketplace/my-posts', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
+      const [crops, tools, animals] = await Promise.all([
+        storage.getCropListingsByUserId(userId),
+        storage.getAgriToolsByUserId(userId),
+        storage.getAnimalListingsByUserId(userId)
+      ]);
+      res.json({ crops, tools, animals });
+    } catch (e) {
+      res.status(500).json({ error: "Failed to fetch your posts" });
+    }
+  });
+
+  app.put('/api/marketplace/:type/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const { type, id } = req.params;
+      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
+      let result;
+
+      if (type === 'crops') result = await storage.updateCropListing(id, req.body);
+      else if (type === 'tools') result = await storage.updateAgriTool(id, req.body);
+      else if (type === 'animals') result = await storage.updateAnimalListing(id, req.body);
+      
+      res.json(result);
+    } catch (e) {
+      res.status(500).json({ error: "Update failed" });
+    }
+  });
+
+  app.delete('/api/marketplace/:type/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const { type, id } = req.params;
+      if (type === 'crops') await storage.deleteCropListing(id);
+      else if (type === 'tools') await storage.deleteAgriTool(id);
+      else if (type === 'animals') await storage.deleteAnimalListing(id);
+      res.json({ success: true });
+    } catch (e) {
+      res.status(500).json({ error: "Deletion failed" });
+    }
+  });
+
+  app.post('/api/marketplace/contact-reminder', isAuthenticated, async (req: any, res) => {
+    try {
+      const { sellerId, buyerName, itemName, sellerPhone } = req.body;
+      
+      // Twilio configuration (Fallbacks implemented for testing)
+      const twilioSid = "AC0a1b77afef04e612239a0ccdc4535893"; 
+      const twilioAuth = "c22195d52769f7a753c975b5d9fb22de";
+      const twilioFromNumber = process.env.TWILIO_PHONE_NUMBER || "+19876543210"; // Requires a valid Twilio Number
+      
+      let targetNumber = sellerPhone;
+      // Auto formatting for Indian numbers if they don't have a country code
+      if (targetNumber && targetNumber.length === 10 && !targetNumber.startsWith('+')) {
+          targetNumber = `+91${targetNumber}`;
+      }
+
+      // 1. Multilingual SMS Content
+      const smsMessage = `🌾 HarvestMind Alert:
+Hi! ${buyerName} is interested in your listing: '${itemName}'.
+Hindi: नमस्ते! ${buyerName} को आपकी पोस्ट '${itemName}' में रुचि है।
+Telugu: నమస్కారం! మీ '${itemName}' పై ${buyerName} ఆసక్తి చూపారు.
+Please contact them via the app. If sold, update your "My Posts" status!`;
+
+      // 2. Multilingual TwiML Voice Content
+      const twiMLVoice = `
+        <Response>
+            <Say voice="Polly.Raveena" language="en-IN">
+                Hello from Harvest Mind! This is an important alert. A buyer named ${buyerName} is highly interested in your post for ${itemName}. Please log into the app to update the status.
+            </Say>
+            <Say voice="Polly.Aditi" language="hi-IN">
+                नमस्ते! एग्रीकल्चर मार्किट से एक नया सन्देश! एक खरीदार ने आपकी पोस्ट के लिए संपर्क किया है। कृपया ऍप में जाकर अपनी पोस्ट को अपडेट करें।
+            </Say>
+            <Say voice="Polly.Raveena" language="en-IN">
+                Thank you for using Harvest Mind Marketplace! Goodbye.
+            </Say>
+        </Response>
+      `;
+
+      console.log(`[TWILIO SYSTEM] Target Number: ${targetNumber}`);
+      console.log(`[TWILIO SYSTEM] Dispatching Multi-lingual SMS...`);
+      
+      // Initialize Twilio
+      const client = twilio(twilioSid, twilioAuth);
+
+      if (targetNumber && targetNumber.startsWith('+') && targetNumber.length > 10) {
+          // Send Real SMS
+          try {
+              await client.messages.create({
+                  body: smsMessage,
+                  from: twilioFromNumber,
+                  to: targetNumber
+              });
+              console.log("[TWILIO SYSTEM] SMS Dispatched Successfully.");
+          } catch(smsErr: any) {
+              console.warn("[TWILIO SYSTEM] SMS Failed (Maybe unverified number/missing From Number):", smsErr.message);
+          }
+
+          // Trigger Real Voice Call
+          console.log(`[TWILIO SYSTEM] Dispatching Voice Call...`);
+          try {
+              await client.calls.create({
+                  twiml: twiMLVoice,
+                  to: targetNumber,
+                  from: twilioFromNumber
+              });
+              console.log("[TWILIO SYSTEM] Voice Call Dispatched Successfully.");
+          } catch(callErr: any) {
+              console.warn("[TWILIO SYSTEM] Voice Call Failed:", callErr.message);
+          }
+      } else {
+          console.warn("[TWILIO SYSTEM] Target phone number is invalid or missing. Simulation mode active.");
+      }
+
+      res.json({ success: true, message: "Twilio Multi-lingual Delivery Dispatched" });
+    } catch (e: any) {
+      console.error("[TWILIO SYSTEM] Fatal error in integration:", e.message);
+      res.status(500).json({ error: "Reminder failed" });
     }
   });
 

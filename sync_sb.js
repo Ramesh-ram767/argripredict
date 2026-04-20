@@ -13,7 +13,7 @@ const sidebarContent = `
                 <a href="/insurance.html" data-route="/insurance.html">🛡️ Crop Insurance <small style="color:#00F0FF;font-size:0.6rem;font-weight:bold;">(NEW)</small></a>
                 <a href="/profile.html" data-route="/profile.html">👤 Profile</a>
                 <a href="/analytics.html" data-route="/analytics.html">📈 Analytics</a>
-                <div style="flex:1"></div>
+                <div class="sidebar-spacer"></div>
                 <a href="#" onclick="logout(); return false;" style="color:var(--muted)">🚪 Logout</a>
             `;
 

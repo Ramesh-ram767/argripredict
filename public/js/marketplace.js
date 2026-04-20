@@ -55,7 +55,7 @@ async function loadCrops() {
                         <strong>Qty:</strong> ${item.quantity} ${item.unit} <br>
                         <strong>Seller:</strong> ${item.sellerName}
                     </div>
-                    <a href="tel:${item.phone}" class="phone-btn">📞 Call Seller</a>
+                    <a href="tel:${item.phone}" class="phone-btn" onclick="triggerReminder('${item.userId}', '${item.cropName.replace(/'/g, "\\'")}', '${item.phone}')">📞 Call Seller</a>
                 </div>
             `;
         });
@@ -82,7 +82,8 @@ document.getElementById('form-crop').addEventListener('submit', async (e) => {
     };
     const res = await fetchWithAuth('/api/marketplace/crops', { method: 'POST', body: JSON.stringify(payload) });
     if(res && res.ok) {
-        alert("Listing published successfully!");
+        if(window.showToast) window.showToast("Crop listed successfully!", "success");
+        else alert("Listing published successfully!");
         e.target.reset();
         loadCrops();
     }
@@ -109,7 +110,7 @@ async function loadTools() {
                         <strong>Type:</strong> ${item.category} <br>
                         <strong>Owner:</strong> ${item.ownerName}
                     </div>
-                    <a href="tel:${item.phone}" class="phone-btn">📞 Contact Owner</a>
+                    <a href="tel:${item.phone}" class="phone-btn" onclick="triggerReminder('${item.userId}', '${item.toolName.replace(/'/g, "\\'")}', '${item.phone}')">📞 Contact Owner</a>
                 </div>
             `;
         });
@@ -132,7 +133,8 @@ document.getElementById('form-tool').addEventListener('submit', async (e) => {
     };
     const res = await fetchWithAuth('/api/marketplace/tools', { method: 'POST', body: JSON.stringify(payload) });
     if(res && res.ok) {
-        alert("Tool published!");
+        if(window.showToast) window.showToast("Tool published successfully!", "success");
+        else alert("Tool published!");
         e.target.reset();
         loadTools();
     }
@@ -161,7 +163,7 @@ async function loadAnimals() {
                         <strong>Health:</strong> ${item.healthStatus} ${item.vaccinated ? '(Vaccinated)' : ''}<br>
                         <strong>Seller:</strong> ${item.sellerName}
                     </div>
-                    <a href="tel:${item.phone}" class="phone-btn">📞 Contact Seller</a>
+                    <a href="tel:${item.phone}" class="phone-btn" onclick="triggerReminder('${item.userId}', '${item.breed.replace(/'/g, "\\'")} ${item.animalType}', '${item.phone}')">📞 Contact Seller</a>
                 </div>
             `;
         });
@@ -185,7 +187,8 @@ document.getElementById('form-animal').addEventListener('submit', async (e) => {
     };
     const res = await fetchWithAuth('/api/marketplace/animals', { method: 'POST', body: JSON.stringify(payload) });
     if(res && res.ok) {
-        alert("Livestock published!");
+        if(window.showToast) window.showToast("Livestock published successfully!", "success");
+        else alert("Livestock published!");
         e.target.reset();
         loadAnimals();
     }
@@ -205,14 +208,20 @@ window.fetchMandiPrices = async function() {
                 container.innerHTML = '<p>No recent data found for this crop.</p>';
                 return;
             }
-            data.forEach(item => {
+            data.forEach((item, index) => {
+                const priceId = `mandi-price-${index}`;
                 container.innerHTML += `
-                    <div style="background: rgba(255,255,255,0.7); padding: 0.8rem; border-radius: 8px; border-left: 4px solid var(--primary);">
+                    <div class="glass-card card-hover" style="padding: 1rem; border-left: 4px solid var(--primary); margin-bottom:0.5rem;">
                         <strong>${item.market}, ${item.state}</strong><br>
-                        Modal: <span style="color:var(--green-mid); font-weight:bold;">₹${item.modal_price}</span> / quintal<br>
+                        Modal: <span id="${priceId}" style="color:var(--primary); font-weight:bold;">0</span> / quintal<br>
                         <span style="font-size:0.8rem; color:var(--muted)">Range: ₹${item.min_price} - ₹${item.max_price}</span>
                     </div>
                 `;
+                // Animate after adding to DOM
+                setTimeout(() => {
+                    const el = document.getElementById(priceId);
+                    if (el) window.animateCountUp(el, item.modal_price, 1500, '₹');
+                }, 0);
             });
         } else {
              const err = await response.json();
@@ -220,6 +229,33 @@ window.fetchMandiPrices = async function() {
         }
     } catch(err) {
         container.innerHTML = '<p style="color:red">Failed to connect to backend router.</p>';
+    }
+}
+
+// Reminder Trigger Logic
+async function triggerReminder(sellerId, itemName, sellerPhone) {
+    const userStr = localStorage.getItem('agri_current_user');
+    const buyerName = userStr ? JSON.parse(userStr).name : "A potential buyer";
+    
+    if(window.showToast) window.showToast("Connecting you with the seller...", "info");
+
+    // Non-blocking call to reminder API
+    fetchWithAuth('/api/marketplace/contact-reminder', {
+        method: 'POST',
+        body: JSON.stringify({ sellerId, buyerName, itemName, sellerPhone })
+    }).catch(e => console.warn("Reminder silent failure", e));
+}
+
+// Prefill form with user data if available
+function prefillMarketForms() {
+    const userStr = localStorage.getItem('agri_current_user');
+    if (userStr) {
+        const user = JSON.parse(userStr);
+        ['c-caller', 't-caller', 'a-caller'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = user.name || "";
+        });
+        // Phone number isn't in our core user schema but let's see if we can get it from profiles if we had it
     }
 }
 
@@ -231,5 +267,6 @@ document.addEventListener('DOMContentLoaded', () => {
         loadTools();
         loadAnimals();
         window.fetchMandiPrices();
+        prefillMarketForms();
     }, 1000);
 });

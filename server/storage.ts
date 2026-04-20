@@ -96,12 +96,21 @@ export interface IStorage {
   // Marketplace operations
   createCropListing(listing: InsertCropListing): Promise<CropListing>;
   getAllCropListings(): Promise<CropListing[]>;
+  getCropListingsByUserId(userId: string): Promise<CropListing[]>;
+  updateCropListing(id: string, data: Partial<InsertCropListing>): Promise<CropListing | undefined>;
+  deleteCropListing(id: string): Promise<void>;
 
   createAgriTool(tool: InsertAgriTool): Promise<AgriTool>;
   getAllAgriTools(): Promise<AgriTool[]>;
+  getAgriToolsByUserId(userId: string): Promise<AgriTool[]>;
+  updateAgriTool(id: string, data: Partial<InsertAgriTool>): Promise<AgriTool | undefined>;
+  deleteAgriTool(id: string): Promise<void>;
 
   createAnimalListing(animal: InsertAnimalListing): Promise<AnimalListing>;
   getAllAnimalListings(): Promise<AnimalListing[]>;
+  getAnimalListingsByUserId(userId: string): Promise<AnimalListing[]>;
+  updateAnimalListing(id: string, data: Partial<InsertAnimalListing>): Promise<AnimalListing | undefined>;
+  deleteAnimalListing(id: string): Promise<void>;
 
   createFfSeed(seed: InsertFfSeed): Promise<FfSeed>;
   getAllFfSeeds(): Promise<FfSeed[]>;
@@ -291,7 +300,21 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAllCropListings(): Promise<CropListing[]> {
-    return await db.select().from(cropListings).orderBy(desc(cropListings.createdAt));
+    return await db.select().from(cropListings).where(eq(cropListings.status, "active")).orderBy(desc(cropListings.createdAt));
+  }
+
+  async getCropListingsByUserId(userId: string): Promise<CropListing[]> {
+    return await db.select().from(cropListings).where(eq(cropListings.userId, userId)).orderBy(desc(cropListings.createdAt));
+  }
+
+  async updateCropListing(id: string, data: Partial<InsertCropListing>): Promise<CropListing | undefined> {
+    await db.update(cropListings).set(data).where(eq(cropListings.id, id));
+    const [listing] = await db.select().from(cropListings).where(eq(cropListings.id, id));
+    return listing;
+  }
+
+  async deleteCropListing(id: string): Promise<void> {
+    await db.delete(cropListings).where(eq(cropListings.id, id));
   }
 
   async createAgriTool(tool: InsertAgriTool): Promise<AgriTool> {
@@ -302,7 +325,21 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAllAgriTools(): Promise<AgriTool[]> {
-    return await db.select().from(agriTools).orderBy(desc(agriTools.createdAt));
+    return await db.select().from(agriTools).where(eq(agriTools.status, "active")).orderBy(desc(agriTools.createdAt));
+  }
+
+  async getAgriToolsByUserId(userId: string): Promise<AgriTool[]> {
+    return await db.select().from(agriTools).where(eq(agriTools.userId, userId)).orderBy(desc(agriTools.createdAt));
+  }
+
+  async updateAgriTool(id: string, data: Partial<InsertAgriTool>): Promise<AgriTool | undefined> {
+    await db.update(agriTools).set(data).where(eq(agriTools.id, id));
+    const [tool] = await db.select().from(agriTools).where(eq(agriTools.id, id));
+    return tool;
+  }
+
+  async deleteAgriTool(id: string): Promise<void> {
+    await db.delete(agriTools).where(eq(agriTools.id, id));
   }
 
   async createAnimalListing(animal: InsertAnimalListing): Promise<AnimalListing> {
@@ -313,7 +350,21 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAllAnimalListings(): Promise<AnimalListing[]> {
-    return await db.select().from(animalListings).orderBy(desc(animalListings.createdAt));
+    return await db.select().from(animalListings).where(eq(animalListings.status, "active")).orderBy(desc(animalListings.createdAt));
+  }
+
+  async getAnimalListingsByUserId(userId: string): Promise<AnimalListing[]> {
+    return await db.select().from(animalListings).where(eq(animalListings.userId, userId)).orderBy(desc(animalListings.createdAt));
+  }
+
+  async updateAnimalListing(id: string, data: Partial<InsertAnimalListing>): Promise<AnimalListing | undefined> {
+    await db.update(animalListings).set(data).where(eq(animalListings.id, id));
+    const [animal] = await db.select().from(animalListings).where(eq(animalListings.id, id));
+    return animal;
+  }
+
+  async deleteAnimalListing(id: string): Promise<void> {
+    await db.delete(animalListings).where(eq(animalListings.id, id));
   }
 
   async createFfSeed(seed: InsertFfSeed): Promise<FfSeed> {

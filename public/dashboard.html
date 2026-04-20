@@ -2,6 +2,7 @@
 <html lang="en">
 
 <head>
+    <script src="/js/global-init.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard — AgriPredict</title>
@@ -98,6 +99,8 @@
         @keyframes spin { 100% { transform:rotate(360deg); } }
     </style>
     <link rel="stylesheet" href="/css/flood.css">
+    <link rel="stylesheet" href="/css/animations.css">
+</head>
 </head>
 
 <body>
@@ -105,7 +108,6 @@
         <!-- SaaS Sidebar Navigation -->
         <aside class="sidebar">
             <div class="logo">Agri<span>Predict</span></div>
-<<<<<<< HEAD
             <nav class="sidebar-nav">
                 <a href="/dashboard.html" class="active">📊 Dashboard</a>
                 <a href="/prediction.html">🌱 AI Crop Prediction</a>
@@ -117,12 +119,8 @@
                 <a href="/insurance.html">🛡️ Crop Insurance <small style="color:#00F0FF;font-size:0.6rem;font-weight:bold;">(NEW)</small></a>
                 <a href="/profile.html">👤 Profile</a>
                 <a href="/analytics.html">📈 Analytics</a>
-                <div style="flex:1"></div>
+                <div class="sidebar-spacer"></div>
                 <a href="#" onclick="logout(); return false;" style="color:var(--muted)">🚪 Logout</a>
-=======
-            <nav class="sidebar-nav" id="sidebar-nav">
-                <!-- Injected via navigation.js -->
->>>>>>> 9f4bb5aa3413be2a09a5fa5aad34699320b31ac0
             </nav>
         </aside>
 
@@ -364,6 +362,7 @@
     <script src="/js/dashboard.js?v=4"></script>
     <script src="/js/chat-bot.js?v=4"></script>
     <script src="/js/i18n.js"></script>
+    <script src="/js/utils.js"></script>
 </body>
 
 </html>
