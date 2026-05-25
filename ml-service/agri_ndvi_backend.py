@@ -24,10 +24,26 @@ from agri_ml import predict_crop_issue
 def initialize_earth_engine():
     """Initialize Google Earth Engine. Authenticate if needed."""
     try:
+        # Check for production JSON environment variable first
+        gee_creds_json = os.environ.get("GEE_CREDENTIALS_JSON")
+        if gee_creds_json:
+            print("[i] Found GEE_CREDENTIALS_JSON in environment. Authenticating via Service Account...")
+            import tempfile
+            with tempfile.NamedTemporaryFile(mode='w', delete=False, suffix='.json') as temp_key_file:
+                temp_key_file.write(gee_creds_json)
+                temp_key_path = temp_key_file.name
+            
+            credentials = ee.ServiceAccountCredentials("", temp_key_path)
+            ee.Initialize(credentials, project='agri-ndvi-project-492408')
+            os.remove(temp_key_path)
+            print("[OK] Earth Engine initialized successfully with Service Account key.")
+            return
+
+        # Fallback to local project initialization
         ee.Initialize(project='agri-ndvi-project-492408')
         print("[OK] Earth Engine initialized successfully with project.")
     except Exception as e:
-        print(f"[!] EE not initialized. Attempting authentication...")
+        print(f"[!] EE not initialized. Attempting authentication... Error: {e}")
         ee.Authenticate()
         ee.Initialize(project='agri-ndvi-project-492408')
         print("[OK] Earth Engine authenticated and initialized.")

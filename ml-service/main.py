@@ -18,6 +18,10 @@ def ensure_ee_initialized():
 
 import time
 
+@app.route("/health")
+def health():
+    return jsonify({"status": "ml running"})
+
 @app.route("/analyze", methods=["POST"])
 def analyze():
     start_time = time.time()

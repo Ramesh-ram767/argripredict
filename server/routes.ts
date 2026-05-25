@@ -341,6 +341,56 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
     }
   });
 
+  // ML Service Proxy Routes (Gateway)
+  app.get("/api/ml/health", async (req, res) => {
+    try {
+      const ML_URL = process.env.ML_SERVICE_URL || "http://127.0.0.1:5001";
+      const mlRes = await fetch(`${ML_URL}/health`);
+      res.status(mlRes.status).json(await mlRes.json());
+    } catch(e) {
+      res.status(500).json({ error: "ML Service unreachable" });
+    }
+  });
+
+  app.post("/api/ml/analyze", async (req, res) => {
+    try {
+      const ML_URL = process.env.ML_SERVICE_URL || "http://127.0.0.1:5001";
+      const mlRes = await fetch(`${ML_URL}/analyze`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(req.body)
+      });
+      res.status(mlRes.status).json(await mlRes.json());
+    } catch(e) {
+      console.error("Analyze proxy error", e);
+      res.status(500).json({ error: "ML Service unreachable" });
+    }
+  });
+
+  app.get("/api/ml/weather-timeseries/mock", async (req, res) => {
+    try {
+      const ML_URL = process.env.ML_SERVICE_URL || "http://127.0.0.1:5001";
+      const mlRes = await fetch(`${ML_URL}/weather-timeseries/mock`);
+      res.status(mlRes.status).json(await mlRes.json());
+    } catch(e) {
+      res.status(500).json({ error: "ML Service unreachable" });
+    }
+  });
+
+  app.post("/api/ml/predict-trend/mock", async (req, res) => {
+    try {
+      const ML_URL = process.env.ML_SERVICE_URL || "http://127.0.0.1:5001";
+      const mlRes = await fetch(`${ML_URL}/predict-trend/mock`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(req.body)
+      });
+      res.status(mlRes.status).json(await mlRes.json());
+    } catch(e) {
+      res.status(500).json({ error: "ML Service unreachable" });
+    }
+  });
+
   // Log successful predictions
   app.post("/api/healthy-crop-log", isAuthenticated, async (req: any, res) => {
     try {
