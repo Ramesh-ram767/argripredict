@@ -4,8 +4,12 @@ import path from "path";
 import { log } from "./vite";
 
 const app = express();
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
+
+app.get("/health", (req, res) => {
+  res.json({ status: "Backend running" });
+});
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ extended: false, limit: '50mb' }));
 
 app.use((req, res, next) => {
   const start = Date.now();
@@ -48,12 +52,12 @@ app.use((req, res, next) => {
     throw err;
   });
 
-  // Serve static files from the 'public' directory
-  app.use(express.static(path.join(process.cwd(), "public")));
-  
+  // Serve static files from the 'client' directory
+  app.use(express.static(path.join(process.cwd(), "client")));
+
   // Provide a catch-all fallback for single page app routing if needed, though we use distinct HTML files
   app.get("*", (req, res) => {
-      res.sendFile(path.join(process.cwd(), "public", "index.html"));
+    res.sendFile(path.join(process.cwd(), "client", "index.html"));
   });
 
   // ALWAYS serve the app on the port specified in the environment variable PORT

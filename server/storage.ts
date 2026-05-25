@@ -135,6 +135,9 @@ export class DatabaseStorage implements IStorage {
         set: {
           firstName: userData.firstName,
           lastName: userData.lastName,
+          phone: userData.phone,
+          age: userData.age,
+          address: userData.address,
           profileImageUrl: userData.profileImageUrl,
           role: userData.role,
           language: userData.language,

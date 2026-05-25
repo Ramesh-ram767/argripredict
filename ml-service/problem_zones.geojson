@@ -1,0 +1,645 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "geodesic": false,
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              80.64014608789803,
+              16.522892683867184
+            ],
+            [
+              80.64014608789803,
+              16.522533357753534
+            ],
+            [
+              80.64032575095486,
+              16.522533357753534
+            ],
+            [
+              80.64032575095486,
+              16.522713020810357
+            ],
+            [
+              80.64041558248326,
+              16.522713020810357
+            ],
+            [
+              80.64041558248326,
+              16.522892683867184
+            ],
+            [
+              80.64014608789803,
+              16.522892683867184
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "zone_id": "ZONE-001",
+        "ndvi_value": 0.301,
+        "area_m2": 956.56,
+        "ai_cause": "zinc_deficiency",
+        "ai_confidence": 0.6,
+        "ai_suggestion": "Apply zinc sulphate spray at 0.5% concentration.",
+        "spray_required": false,
+        "spray_priority": "LOW",
+        "spray_plan": {
+          "chemical": "Zinc Sulphate 0.5%",
+          "dose_l_per_ha": 150,
+          "method": "manual",
+          "instructions": "Spray early morning or evening. Ensure uniform coverage.",
+          "estimated_time_minutes": 1.4
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "geodesic": false,
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              80.64077490859691,
+              16.522623189281948
+            ],
+            [
+              80.64077490859691,
+              16.522533357753534
+            ],
+            [
+              80.64050541401167,
+              16.522533357753534
+            ],
+            [
+              80.64050541401167,
+              16.52244352622512
+            ],
+            [
+              80.64041558248326,
+              16.52244352622512
+            ],
+            [
+              80.64041558248326,
+              16.52235369469671
+            ],
+            [
+              80.64059524554008,
+              16.52235369469671
+            ],
+            [
+              80.64059524554008,
+              16.52244352622512
+            ],
+            [
+              80.64095457165374,
+              16.52244352622512
+            ],
+            [
+              80.64095457165374,
+              16.522623189281948
+            ],
+            [
+              80.64077490859691,
+              16.522623189281948
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "zone_id": "ZONE-002",
+        "ndvi_value": 0.346,
+        "area_m2": 860.91,
+        "ai_cause": "zinc_deficiency",
+        "ai_confidence": 0.6,
+        "ai_suggestion": "Apply zinc sulphate spray at 0.5% concentration.",
+        "spray_required": false,
+        "spray_priority": "LOW",
+        "spray_plan": {
+          "chemical": "Zinc Sulphate 0.5%",
+          "dose_l_per_ha": 150,
+          "method": "manual",
+          "instructions": "Spray early morning or evening. Ensure uniform coverage.",
+          "estimated_time_minutes": 1.3
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "geodesic": false,
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              80.64077490859691,
+              16.523072346924007
+            ],
+            [
+              80.64077490859691,
+              16.522982515395594
+            ],
+            [
+              80.64059524554008,
+              16.522982515395594
+            ],
+            [
+              80.64059524554008,
+              16.522892683867184
+            ],
+            [
+              80.64095457165374,
+              16.522892683867184
+            ],
+            [
+              80.64095457165374,
+              16.523072346924007
+            ],
+            [
+              80.64077490859691,
+              16.523072346924007
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "zone_id": "ZONE-003",
+        "ndvi_value": 0.384,
+        "area_m2": 573.94,
+        "ai_cause": "aphids",
+        "ai_confidence": 0.6,
+        "ai_suggestion": "Spray Imidacloprid 17.8% SL at 0.5 ml/L water.",
+        "spray_required": false,
+        "spray_priority": "LOW",
+        "spray_plan": {
+          "chemical": "Imidacloprid 17.8% SL",
+          "dose_l_per_ha": 150,
+          "method": "manual",
+          "instructions": "Spray early morning or evening. Ensure uniform coverage.",
+          "estimated_time_minutes": 0.9
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "geodesic": false,
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              80.64158339235262,
+              16.52325200998083
+            ],
+            [
+              80.64158339235262,
+              16.52316217845242
+            ],
+            [
+              80.6414935608242,
+              16.52316217845242
+            ],
+            [
+              80.6414935608242,
+              16.52325200998083
+            ],
+            [
+              80.64113423471056,
+              16.52325200998083
+            ],
+            [
+              80.64113423471056,
+              16.523072346924007
+            ],
+            [
+              80.6414037292958,
+              16.523072346924007
+            ],
+            [
+              80.6414037292958,
+              16.522533357753534
+            ],
+            [
+              80.6414935608242,
+              16.522533357753534
+            ],
+            [
+              80.6414935608242,
+              16.52235369469671
+            ],
+            [
+              80.64158339235262,
+              16.52235369469671
+            ],
+            [
+              80.64158339235262,
+              16.5222638631683
+            ],
+            [
+              80.64167322388103,
+              16.5222638631683
+            ],
+            [
+              80.64167322388103,
+              16.522533357753534
+            ],
+            [
+              80.64158339235262,
+              16.522533357753534
+            ],
+            [
+              80.64158339235262,
+              16.522713020810357
+            ],
+            [
+              80.64167322388103,
+              16.522713020810357
+            ],
+            [
+              80.64167322388103,
+              16.522623189281948
+            ],
+            [
+              80.64185288693785,
+              16.522623189281948
+            ],
+            [
+              80.64185288693785,
+              16.52280285233877
+            ],
+            [
+              80.64194271846627,
+              16.52280285233877
+            ],
+            [
+              80.64194271846627,
+              16.522982515395594
+            ],
+            [
+              80.64203254999468,
+              16.522982515395594
+            ],
+            [
+              80.64203254999468,
+              16.523072346924007
+            ],
+            [
+              80.6421223815231,
+              16.523072346924007
+            ],
+            [
+              80.6421223815231,
+              16.52316217845242
+            ],
+            [
+              80.64176305540944,
+              16.52316217845242
+            ],
+            [
+              80.64176305540944,
+              16.52325200998083
+            ],
+            [
+              80.64158339235262,
+              16.52325200998083
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "zone_id": "ZONE-004",
+        "ndvi_value": 0.335,
+        "area_m2": 4974.13,
+        "ai_cause": "zinc_deficiency",
+        "ai_confidence": 0.6,
+        "ai_suggestion": "Apply zinc sulphate spray at 0.5% concentration.",
+        "spray_required": false,
+        "spray_priority": "LOW",
+        "spray_plan": {
+          "chemical": "Zinc Sulphate 0.5%",
+          "dose_l_per_ha": 150,
+          "method": "manual",
+          "instructions": "Spray early morning or evening. Ensure uniform coverage.",
+          "estimated_time_minutes": 7.5
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "geodesic": false,
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              80.64221221305151,
+              16.52316217845242
+            ],
+            [
+              80.64221221305151,
+              16.523072346924007
+            ],
+            [
+              80.6421223815231,
+              16.523072346924007
+            ],
+            [
+              80.6421223815231,
+              16.522713020810357
+            ],
+            [
+              80.64203254999468,
+              16.522713020810357
+            ],
+            [
+              80.64203254999468,
+              16.52235369469671
+            ],
+            [
+              80.64194271846627,
+              16.52235369469671
+            ],
+            [
+              80.64194271846627,
+              16.5222638631683
+            ],
+            [
+              80.64230204457992,
+              16.5222638631683
+            ],
+            [
+              80.64230204457992,
+              16.52235369469671
+            ],
+            [
+              80.64221221305151,
+              16.52235369469671
+            ],
+            [
+              80.64221221305151,
+              16.522533357753534
+            ],
+            [
+              80.64239187610833,
+              16.522533357753534
+            ],
+            [
+              80.64239187610833,
+              16.522623189281948
+            ],
+            [
+              80.64230204457992,
+              16.522623189281948
+            ],
+            [
+              80.64230204457992,
+              16.522713020810357
+            ],
+            [
+              80.64239187610833,
+              16.522713020810357
+            ],
+            [
+              80.64239187610833,
+              16.52316217845242
+            ],
+            [
+              80.64221221305151,
+              16.52316217845242
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "zone_id": "ZONE-005",
+        "ndvi_value": 0.314,
+        "area_m2": 2774.04,
+        "ai_cause": "zinc_deficiency",
+        "ai_confidence": 0.6,
+        "ai_suggestion": "Apply zinc sulphate spray at 0.5% concentration.",
+        "spray_required": false,
+        "spray_priority": "LOW",
+        "spray_plan": {
+          "chemical": "Zinc Sulphate 0.5%",
+          "dose_l_per_ha": 150,
+          "method": "manual",
+          "instructions": "Spray early morning or evening. Ensure uniform coverage.",
+          "estimated_time_minutes": 4.2
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "geodesic": false,
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              80.64257153916515,
+              16.52325200998083
+            ],
+            [
+              80.64257153916515,
+              16.522623189281948
+            ],
+            [
+              80.64275120222197,
+              16.522623189281948
+            ],
+            [
+              80.64275120222197,
+              16.522713020810357
+            ],
+            [
+              80.64284103375039,
+              16.522713020810357
+            ],
+            [
+              80.64284103375039,
+              16.52280285233877
+            ],
+            [
+              80.6429308652788,
+              16.52280285233877
+            ],
+            [
+              80.6429308652788,
+              16.522892683867184
+            ],
+            [
+              80.64284103375039,
+              16.522892683867184
+            ],
+            [
+              80.64284103375039,
+              16.52316217845242
+            ],
+            [
+              80.64311052833563,
+              16.52316217845242
+            ],
+            [
+              80.64311052833563,
+              16.52325200998083
+            ],
+            [
+              80.64257153916515,
+              16.52325200998083
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "zone_id": "ZONE-006",
+        "ndvi_value": 0.214,
+        "area_m2": 2295.75,
+        "ai_cause": "nitrogen_deficiency",
+        "ai_confidence": 0.6,
+        "ai_suggestion": "Apply urea top dressing at 60 kg/ha or foliar spray of 2% urea.",
+        "spray_required": true,
+        "spray_priority": "MEDIUM",
+        "spray_plan": {
+          "chemical": "Urea 2% Foliar",
+          "dose_l_per_ha": 250,
+          "method": "manual",
+          "instructions": "Spray early morning or evening. Ensure uniform coverage.",
+          "estimated_time_minutes": 3.4
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "geodesic": false,
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              80.6429308652788,
+              16.522533357753534
+            ],
+            [
+              80.6429308652788,
+              16.52235369469671
+            ],
+            [
+              80.64266137069356,
+              16.52235369469671
+            ],
+            [
+              80.64266137069356,
+              16.5222638631683
+            ],
+            [
+              80.64346985444926,
+              16.5222638631683
+            ],
+            [
+              80.64346985444926,
+              16.52235369469671
+            ],
+            [
+              80.64320035986404,
+              16.52235369469671
+            ],
+            [
+              80.64320035986404,
+              16.52244352622512
+            ],
+            [
+              80.64329019139245,
+              16.52244352622512
+            ],
+            [
+              80.64329019139245,
+              16.522533357753534
+            ],
+            [
+              80.6429308652788,
+              16.522533357753534
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "zone_id": "ZONE-007",
+        "ndvi_value": 0.243,
+        "area_m2": 1530.5,
+        "ai_cause": "nitrogen_deficiency",
+        "ai_confidence": 0.6,
+        "ai_suggestion": "Apply urea top dressing at 60 kg/ha or foliar spray of 2% urea.",
+        "spray_required": true,
+        "spray_priority": "MEDIUM",
+        "spray_plan": {
+          "chemical": "Urea 2% Foliar",
+          "dose_l_per_ha": 250,
+          "method": "manual",
+          "instructions": "Spray early morning or evening. Ensure uniform coverage.",
+          "estimated_time_minutes": 2.3
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "geodesic": false,
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              80.64329019139245,
+              16.522892683867184
+            ],
+            [
+              80.64329019139245,
+              16.522713020810357
+            ],
+            [
+              80.64346985444926,
+              16.522713020810357
+            ],
+            [
+              80.64346985444926,
+              16.52280285233877
+            ],
+            [
+              80.64338002292087,
+              16.52280285233877
+            ],
+            [
+              80.64338002292087,
+              16.522892683867184
+            ],
+            [
+              80.64329019139245,
+              16.522892683867184
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "zone_id": "ZONE-008",
+        "ndvi_value": 0.276,
+        "area_m2": 286.97,
+        "ai_cause": "zinc_deficiency",
+        "ai_confidence": 0.6,
+        "ai_suggestion": "Apply zinc sulphate spray at 0.5% concentration.",
+        "spray_required": true,
+        "spray_priority": "MEDIUM",
+        "spray_plan": {
+          "chemical": "Zinc Sulphate 0.5%",
+          "dose_l_per_ha": 150,
+          "method": "manual",
+          "instructions": "Spray early morning or evening. Ensure uniform coverage.",
+          "estimated_time_minutes": 0.4
+        }
+      }
+    }
+  ]
+}

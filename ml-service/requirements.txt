@@ -1,0 +1,13 @@
+pandas
+numpy
+scikit-learn
+catboost
+xgboost
+lightgbm
+joblib
+flask
+flask-cors
+earthengine-api
+geemap
+requests
+gunicorn

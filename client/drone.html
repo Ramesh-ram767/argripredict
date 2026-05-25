@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="/js/global-init.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drone Technology — AgriPredict</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/auth-guard.js"></script>
+    <style>
+        .drone-layout {
+            max-width: 900px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+        .drone-cards-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+        .drone-card {
+            background: var(--card-bg, #1a1a1a);
+            border: 1px solid var(--borders, #333);
+            border-radius: var(--radius-lg, 12px);
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: flex;
+            flex-direction: column;
+            text-decoration: none;
+            color: var(--text, #fff);
+        }
+        .drone-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(45, 255, 122, 0.15);
+            border-color: var(--primary, #2dff7a);
+        }
+        .drone-card-img {
+            height: 200px;
+            background-size: cover;
+            background-position: center;
+            background-color: #222;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+        }
+        .drone-card-content {
+            padding: 1.5rem;
+        }
+        .drone-card-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--primary, #2dff7a);
+            margin-bottom: 0.5rem;
+            font-family: var(--font-display, sans-serif);
+        }
+        .drone-card-desc {
+            font-size: 0.95rem;
+            color: var(--muted, #aaa);
+            line-height: 1.5;
+        }
+
+        /* New elements from user's provided code */
+        .features-row {
+            display: flex;
+            gap: 12px;
+            margin-top: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+        .feature-pill {
+            background: rgba(45, 255, 122, 0.1);
+            color: var(--primary, #2dff7a);
+            border: 1px solid rgba(45, 255, 122, 0.3);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .stats-bar {
+            display: flex;
+            gap: 2rem;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--borders);
+            border-radius: 12px;
+            padding: 1.5rem 2rem;
+            margin-bottom: 2rem;
+        }
+        .stat-item {
+            flex: 1;
+        }
+        .stat-value {
+            font-size: 2rem;
+            font-family: var(--font-display, sans-serif);
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 4px;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: var(--muted, #aaa);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        @media (max-width: 768px) {
+            .drone-cards-container {
+                grid-template-columns: 1fr;
+            }
+            .stats-bar {
+                flex-direction: column;
+                gap: 1rem;
+                padding: 1.5rem;
+            }
+        }
+    </style>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+                <aside class="sidebar">
+            <div class="logo">Agri<span>Predict</span></div>
+            <nav class="sidebar-nav">
+                <div class="sidebar-group-label">ANALYTICS</div>
+                <a href="/dashboard.html" data-page="dashboard.html"><i data-lucide="layout-dashboard"></i> Dashboard</a>
+                <a href="/drone.html" class="active" data-page="drone.html"><i data-lucide="scan-line"></i> Drone Mapping</a>
+                <a href="/dashboard.html#satellite-scan" data-page="satellite"><i data-lucide="satellite"></i> NDVI Scan</a>
+                <a href="/map.html" data-page="map.html"><i data-lucide="map"></i> GPS Tracker</a>
+                <a href="/flood.html" data-page="flood.html"><i data-lucide="waves"></i> Flood Analysis</a>
+
+                <div class="sidebar-group-label">AI TOOLS</div>
+                <a href="/spray_map.html" data-page="spray_map.html"><i data-lucide="radar"></i> Spray Planner</a>
+                <a href="/agri_map.html" data-page="agri_map.html"><i data-lucide="shield"></i> Disease Detection</a>
+                <a href="/prediction.html" data-page="prediction.html"><i data-lucide="flask-conical"></i> Yield Prediction</a>
+                <a href="/soil-testing.html" data-page="soil-testing.html"><i data-lucide="test-tube"></i> Soil Testing</a>
+
+                <div class="sidebar-group-label">SYSTEM</div>
+                <a href="/marketplace.html" data-page="marketplace.html"><i data-lucide="shopping-cart"></i> Marketplace</a>
+                <a href="/insurance.html" data-page="insurance.html"><i data-lucide="shield-check"></i> Crop Insurance</a>
+                <a href="/analytics.html" data-page="analytics.html"><i data-lucide="bar-chart-3"></i> Reports</a>
+                <a href="/profile.html" data-page="profile.html"><i data-lucide="user"></i> Profile</a>
+                
+                <div class="sidebar-spacer"></div>
+                <a href="#" onclick="logout(); return false;" style="color:var(--muted)"><i data-lucide="log-out"></i> Logout</a>
+            </nav>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content fade-in">
+            <header class="page-header" style="margin-bottom: 0;">
+                <h1>🚁 Drone Technology & Mapping</h1>
+                <p>Advanced aerial crop health analysis and automated spray planning.</p>
+                
+                <div class="features-row">
+                    <div class="feature-pill">🛰️ Google Earth Engine</div>
+                    <div class="feature-pill">🤖 CatBoost ML</div>
+                    <div class="feature-pill">🗺️ Leaflet Maps</div>
+                    <div class="feature-pill">💊 Spray Planning</div>
+                </div>
+            </header>
+
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <div class="stat-value">6</div>
+                    <div class="stat-label">Crop Issues Detected</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">200</div>
+                    <div class="stat-label">ML Iterations</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">10m</div>
+                    <div class="stat-label">Spatial Resolution</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">NDVI</div>
+                    <div class="stat-label">Analysis Method</div>
+                </div>
+            </div>
+
+            <div class="drone-layout">
+                <a href="/dashboard.html" style="text-decoration: none; font-weight: bold; padding: 0.5rem 1rem; background: rgba(255,255,255,0.05); border: 1px solid var(--borders); color: var(--text); border-radius: var(--radius-sm); transition: all 0.2s; display: inline-block; margin-bottom: 1rem;">
+                    &larr; Back to Dashboard
+                </a>
+
+                <div class="drone-cards-container">
+                    <!-- Crop Scan Card -->
+                    <a href="/agri_map.html" class="drone-card">
+                        <div class="drone-card-img" style="background: linear-gradient(135deg, #112211, #1a4a2a);">
+                            📡
+                        </div>
+                        <div class="drone-card-content">
+                            <div class="drone-card-title">Crop Scan (NDVI)</div>
+                            <div class="drone-card-desc">
+                                Scan your farm using HD satellite imagery. Detect crop health, stress, and problem zones with high-resolution NDVI analysis.
+                            </div>
+                        </div>
+                    </a>
+
+                    <!-- Spray Planning Card -->
+                    <a href="/spray_map.html" class="drone-card">
+                        <div class="drone-card-img" style="background: linear-gradient(135deg, #221111, #4a1a1a);">
+                            🚁
+                        </div>
+                        <div class="drone-card-content">
+                            <div class="drone-card-title">Spray Planning (AI)</div>
+                            <div class="drone-card-desc">
+                                Generate intelligent spray plans powered by CatBoost ML. Prioritize zones, estimate chemical dosage, and manage drone spraying operations.
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/i18n.js"></script>
+    <script>lucide.createIcons();</script>
+</body>
+</html>

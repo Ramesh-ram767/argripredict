@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI AgriPredict — Zone Detection & HD Mapping</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap"
+    rel="stylesheet">
+
+  <!-- Leaflet Core -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Leaflet Draw (For Polygon Selection) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" />
+  <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    /* Location Marker Pulse Animation */
+    .location-pulse {
+      animation: locationPulse 2s infinite;
+      transform-origin: center;
+    }
+
+    @keyframes locationPulse {
+      0% {
+        filter: drop-shadow(0 0 0px rgba(68, 136, 255, 0.8));
+      }
+
+      70% {
+        filter: drop-shadow(0 0 15px rgba(68, 136, 255, 0));
+      }
+
+      100% {
+        filter: drop-shadow(0 0 0px rgba(68, 136, 255, 0));
+      }
+    }
+
+    :root {
+      --bg: #0a0f0d;
+      --surface: #111a14;
+      --panel: #162019;
+      --border: #1e3024;
+      --accent: #2dff7a;
+      --accent-dim: #1a9948;
+      --danger: #ff4444;
+      --warn: #ffaa00;
+      --text: #d4edd9;
+      --muted: #5a7a62;
+      --mono: 'Space Mono', monospace;
+      --sans: 'DM Sans', sans-serif;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      height: 100vh;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      grid-template-rows: 56px 1fr;
+      overflow: hidden;
+    }
+
+    /* ── TOP BAR ── */
+    header {
+      grid-column: 1 / -1;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 20px;
+      gap: 16px;
+    }
+
+    .logo {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.08em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logo-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      50% {
+        opacity: 0.4;
+        transform: scale(0.7);
+      }
+    }
+
+    .header-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .status-pill {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      padding: 4px 12px;
+      border-radius: 20px;
+      border: 1px solid var(--accent-dim);
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    .status-pill.live {
+      background: rgba(45, 255, 122, 0.07);
+      animation: border-blink 3s infinite;
+    }
+
+    @keyframes border-blink {
+
+      0%,
+      100% {
+        border-color: var(--accent-dim);
+      }
+
+      50% {
+        border-color: var(--accent);
+      }
+    }
+
+    /* ── SIDEBAR ── */
+    aside {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .sidebar-section {
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-label {
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    /* Stats grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+
+    .stat-value {
+      font-family: var(--mono);
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .stat-value.danger {
+      color: var(--danger);
+    }
+
+    .stat-value.good {
+      color: var(--accent);
+    }
+
+    .stat-value.warn {
+      color: var(--warn);
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: var(--muted);
+      font-family: var(--mono);
+      letter-spacing: 0.05em;
+    }
+
+    /* Zone list */
+    .zone-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .zone-item {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--danger);
+      border-radius: 0 6px 6px 0;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+      position: relative;
+    }
+
+    .zone-item:hover {
+      border-color: var(--danger);
+      background: rgba(255, 68, 68, 0.07);
+      transform: translateX(2px);
+    }
+
+    .zone-item.severity-moderate {
+      border-left-color: var(--warn);
+    }
+
+    .zone-item.severity-low {
+      border-left-color: #4488ff;
+    }
+
+    .zone-item.active {
+      background: rgba(255, 68, 68, 0.12);
+      border-color: var(--danger);
+    }
+
+    .zone-name {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .zone-meta {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      gap: 10px;
+    }
+
+    .zone-meta span {
+      font-family: var(--mono);
+      font-size: 10px;
+    }
+
+    .severity-badge {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      font-size: 9px;
+      font-family: var(--mono);
+      letter-spacing: 0.1em;
+      padding: 2px 7px;
+      border-radius: 3px;
+      text-transform: uppercase;
+    }
+
+    .severity-badge.Critical {
+      background: rgba(255, 68, 68, 0.2);
+      color: var(--danger);
+    }
+
+    .severity-badge.Moderate {
+      background: rgba(255, 170, 0, 0.2);
+      color: var(--warn);
+    }
+
+    .severity-badge.Low {
+      background: rgba(68, 136, 255, 0.2);
+      color: #88aaff;
+    }
+
+    /* Legend */
+    .legend-items {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .legend-swatch {
+      width: 28px;
+      height: 14px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    /* NDVI scale bar */
+    .ndvi-scale {
+      height: 14px;
+      border-radius: 3px;
+      background: linear-gradient(to right, #cc2200, #ff8800, #ffee00, #88cc00, #00aa44);
+      position: relative;
+      margin-bottom: 6px;
+    }
+
+    .ndvi-labels {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 9px;
+      color: var(--muted);
+    }
+
+    .ndvi-threshold-line {
+      position: absolute;
+      left: 40%;
+      top: -4px;
+      bottom: -4px;
+      width: 2px;
+      background: white;
+      opacity: 0.8;
+    }
+
+    /* Bottom action button */
+    .action-btn {
+      margin: 14px 18px 4px 18px;
+      padding: 12px 16px;
+      background: transparent;
+      border: 1px solid var(--accent-dim);
+      border-radius: 6px;
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      width: calc(100% - 36px);
+      text-align: center;
+      transition: all 0.2s;
+    }
+
+    .action-btn:hover {
+      background: rgba(45, 255, 122, 0.08);
+      border-color: var(--accent);
+    }
+
+    .analyze-btn {
+      background: var(--accent);
+      color: var(--bg);
+      border: none;
+      font-weight: 700;
+    }
+
+    .analyze-btn:hover {
+      background: #4fff93;
+    }
+
+    .analyze-btn:disabled {
+      background: var(--muted);
+      cursor: not-allowed;
+      opacity: 0.7;
+    }
+
+    /* ── MAP ── */
+    #map {
+      width: 100%;
+      height: 100%;
+      background: #0a0f0d;
+    }
+
+    /* Leaflet custom popup */
+    .leaflet-popup-content-wrapper {
+      background: var(--panel) !important;
+      border: 1px solid var(--danger) !important;
+      border-radius: 8px !important;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6) !important;
+      padding: 0 !important;
+    }
+
+    .leaflet-popup-tip {
+      background: var(--danger) !important;
+    }
+
+    .leaflet-popup-close-button {
+      color: var(--muted) !important;
+      font-size: 16px !important;
+      right: 8px !important;
+      top: 8px !important;
+    }
+
+    .popup-inner {
+      padding: 14px 16px;
+      min-width: 220px;
+    }
+
+    .popup-title {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--danger);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .popup-title::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      background: var(--danger);
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .popup-row {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .popup-row strong {
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 10px;
+    }
+
+    .popup-suggestion {
+      margin-top: 10px;
+      padding: 8px 10px;
+      background: rgba(255, 68, 68, 0.08);
+      border-left: 2px solid var(--danger);
+      border-radius: 0 4px 4px 0;
+      font-size: 11px;
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* Overlay UI on map */
+    .map-overlay {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 800;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .map-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--text);
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .map-btn:hover {
+      border-color: var(--accent-dim);
+      color: var(--accent);
+    }
+
+    .map-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(45, 255, 122, 0.06);
+    }
+
+    /* Error Box */
+    #error-box {
+      display: none;
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      background: rgba(255, 68, 68, 0.1);
+      border: 1px solid var(--danger);
+      border-radius: 6px;
+      padding: 12px;
+      color: #ffcccc;
+      font-family: var(--sans);
+      font-size: 12px;
+      z-index: 9999;
+      max-width: 300px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    .section-label .badge {
+      display: inline-block;
+      background: var(--danger);
+      color: white;
+      border-radius: 10px;
+      padding: 1px 7px;
+      font-size: 9px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    
+    /* Workflow Steps & Toast */
+    .steps { display: flex; flex-direction: column; gap: 8px; }
+    .step {
+      display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px;
+      border-radius: 6px; border: 1px solid var(--border); background: var(--panel);
+      transition: all 0.2s; position: relative; overflow: hidden;
+    }
+    .step.active { border-color: var(--accent-dim); background: rgba(45, 255, 122, 0.05); }
+    .step.done { border-color: var(--border); opacity: 0.6; }
+    .step.error { border-color: var(--danger); background: rgba(255,68,68,0.05); }
+    .step-num {
+      font-family: var(--mono); font-size: 10px; font-weight: 700; color: var(--muted);
+      width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      margin-top: 1px; transition: all 0.2s;
+    }
+    .step.active .step-num { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 8px rgba(45,255,122,0.3); }
+    .step.done .step-num { border-color: var(--accent-dim); color: var(--accent-dim); background: rgba(45,255,122,0.1); }
+    .step-num::after { content: attr(data-n); }
+    .step.done .step-num::after { content: '✓'; }
+    .step-text { flex: 1; }
+    .step-title { font-size: 12px; font-weight: 500; color: var(--text); margin-bottom: 2px; }
+    .step-desc { font-size: 10px; color: var(--muted); line-height: 1.4; font-family: var(--mono); }
+    .step.loading::after {
+      content: ''; position: absolute; bottom: 0; left: 0; height: 2px;
+      background: var(--accent); animation: loading-bar 2s ease-in-out infinite;
+    }
+    @keyframes loading-bar { 0% { width: 0%; opacity:1; } 80% { width: 90%; opacity:1; } 100% { width: 100%; opacity:0; } }
+
+    .toast {
+      position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(60px);
+      background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+      padding: 10px 18px; font-family: var(--mono); font-size: 11px; color: var(--text);
+      z-index: 1100; transition: transform 0.3s cubic-bezier(.34,1.56,.64,1); pointer-events: none;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.success { border-color: var(--accent-dim); color: var(--accent); }
+    .toast.error   { border-color: var(--danger);  color: var(--danger); }
+    .toast.info    { border-color: var(--warn);    color: var(--warn); }
+    
+    .sidebar-footer { padding: 12px 18px; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border); background: var(--surface); }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); padding: 10px; font-size:10px; text-transform:uppercase; font-family:var(--mono); border-radius:6px; cursor:pointer; }
+    .btn-ghost:hover { border-color: var(--accent-dim); color: var(--text); }
+
+    /* Scrollbar */
+    aside::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    aside::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    aside::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 4px;
+    }
+
+    .map-wrapper {
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (max-width: 768px) {
+      body {
+        display: flex;
+        flex-direction: column;
+        height: auto;
+        overflow-y: auto;
+      }
+      header {
+        flex-wrap: wrap;
+        height: auto;
+        padding: 10px;
+        order: 1;
+      }
+      .map-wrapper {
+        height: 50vh;
+        min-height: 400px;
+        width: 100%;
+        flex-shrink: 0;
+        order: 2;
+      }
+      aside {
+        width: 100%;
+        border-right: none;
+        border-top: 1px solid var(--border);
+        order: 3;
+        overflow-y: visible;
+      }
+    }
+  </style>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body>
+
+  <!-- ── HEADER ── -->
+  <header>
+    <div class="logo">
+      <a href="/dashboard.html" style="text-decoration:none; color:inherit; display:flex; align-items:center; gap:8px;">
+        <div class="logo-dot"></div>
+        AGRIPREDICT / ZONE DETECTION
+      </a>
+    </div>
+    <div class="header-right">
+      <a href="/drone.html" class="map-btn"
+        style="text-decoration:none; display:flex; align-items:center; gap:6px;">⬅ Back to Drone Tech</a>
+      <span style="font-size:11px; color:var(--muted); font-family:var(--mono);">
+        HD SATELLITE MAP
+      </span>
+      <div class="status-pill live" id="api-status">● SYSTEM READY</div>
+    </div>
+  </header>
+
+  <!-- ── SIDEBAR ── -->
+  <aside>
+    
+    <!-- Workflow steps -->
+    <div class="sidebar-section">
+      <div class="section-label">Workflow</div>
+      <div class="steps">
+        <div class="step active" id="step-1">
+          <div class="step-num" data-n="1"></div>
+          <div class="step-text">
+            <div class="step-title">Draw Farm Boundary</div>
+            <div class="step-desc">Use polygon or rectangle tool on the map</div>
+          </div>
+        </div>
+        <div class="step" id="step-2">
+          <div class="step-num" data-n="2"></div>
+          <div class="step-text">
+            <div class="step-title">Send to Backend</div>
+            <div class="step-desc">POST GeoJSON → Flask API → GEE</div>
+          </div>
+        </div>
+        <div class="step" id="step-3">
+          <div class="step-num" data-n="3"></div>
+          <div class="step-text">
+            <div class="step-title">NDVI Analysis</div>
+            <div class="step-desc">Sentinel-2 · Cloud masked · Last 30 days</div>
+          </div>
+        </div>
+        <div class="step" id="step-4">
+          <div class="step-num" data-n="4"></div>
+          <div class="step-text">
+            <div class="step-title">Problem Zones Detected</div>
+            <div class="step-desc">NDVI < 0.4 → polygons shown on map</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overview stats -->
+    <div class="sidebar-section">
+      <div class="section-label">Farm Overview</div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value danger" id="zone-count">0</div>
+          <div class="stat-label">PROBLEM ZONES</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value warn" id="area-total">0</div>
+          <div class="stat-label">AFFECTED (m²)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value good" id="ndvi-min">—</div>
+          <div class="stat-label">MIN NDVI</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="critical-count" style="color:#ff6666">0</div>
+          <div class="stat-label">CRITICAL</div>
+        </div>
+        <div class="ndvi-stat stat-card">
+          <div class="ndvi-stat-val stat-value" id="stat-health-score">—</div>
+          <div class="ndvi-stat-lbl stat-label">Health Score</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Farm Parameters -->
+    <div class="sidebar-section">
+      <div class="section-label">Farm Parameters</div>
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <div style="display: flex; gap: 8px;">
+          <div style="flex: 1;">
+            <label style="font-size: 11px; color: var(--muted); margin-bottom: 2px; display: block;">Crop</label>
+            <select id="form-crop" style="width: 100%; background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: #fff; padding: 6px; border-radius: 4px; font-size: 12px; outline: none;">
+              <option value="cotton">Cotton</option><option value="wheat">Wheat</option>
+              <option value="rice">Rice</option><option value="maize">Maize</option>
+              <option value="soybean">Soybean</option><option value="groundnut">Groundnut</option>
+              <option value="sugarcane">Sugarcane</option>
+            </select>
+          </div>
+          <div style="flex: 1;">
+            <label style="font-size: 11px; color: var(--muted); margin-bottom: 2px; display: block;">Soil</label>
+            <select id="form-soil" style="width: 100%; background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: #fff; padding: 6px; border-radius: 4px; font-size: 12px; outline: none;">
+              <option value="loam">Loam</option><option value="clay">Clay</option><option value="sandy">Sandy</option>
+            </select>
+          </div>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <div style="flex: 1;">
+            <label style="font-size: 11px; color: var(--muted); margin-bottom: 2px; display: block;">Irrigation</label>
+            <select id="form-irrigation" style="width: 100%; background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: #fff; padding: 6px; border-radius: 4px; font-size: 12px; outline: none;">
+              <option value="drip">Drip</option><option value="flood">Flood</option>
+              <option value="sprinkler">Sprinkler</option><option value="rainfed">Rainfed</option>
+            </select>
+          </div>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <div style="flex: 1;">
+            <label style="font-size: 11px; color: var(--muted); margin-bottom: 2px; display: block;">Temp (°C)</label>
+            <input id="form-temperature" type="number" value="30" min="10" max="50" style="width: 100%; background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: #fff; padding: 6px; border-radius: 4px; font-size: 12px; outline: none;" />
+          </div>
+          <div style="flex: 1;">
+            <label style="font-size: 11px; color: var(--muted); margin-bottom: 2px; display: block;">Humidity (%)</label>
+            <input id="form-humidity" type="number" value="60" min="10" max="100" style="width: 100%; background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: #fff; padding: 6px; border-radius: 4px; font-size: 12px; outline: none;" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NDVI Scale -->
+    <div class="sidebar-section">
+      <div class="section-label">NDVI Scale</div>
+      <div class="ndvi-scale">
+        <div class="ndvi-threshold-line" title="Threshold: 0.4"></div>
+      </div>
+      <div class="ndvi-labels">
+        <span>0.0</span>
+        <span>0.2</span>
+        <span style="color:white">0.4▲</span>
+        <span>0.6</span>
+        <span>0.8</span>
+        <span>1.0</span>
+      </div>
+    </div>
+
+    <!-- Time Series Chart -->
+    <div class="sidebar-section" id="chart-section" style="display:none;">
+      <div class="section-label" style="display:flex; justify-content:space-between; align-items:center;">
+        NDVI Time-Series
+        <button id="toggle-weather-btn" style="font-size:9px; padding:2px 6px; background:rgba(68,136,255,0.2); color:#88aaff; border:1px solid #4488ff; border-radius:3px; cursor:pointer;">☁ Weather</button>
+      </div>
+      <canvas id="ndviChart" height="150"></canvas>
+      <div id="trend-banner" style="display:none; margin-top:10px; padding:10px; background:var(--panel); border:1px solid var(--border); border-radius:6px; font-size:11px;">
+        <div id="trend-cause" style="font-weight:bold; color:var(--text); margin-bottom:4px; text-transform:capitalize;"></div>
+        <div id="trend-confidence" style="color:var(--muted); margin-bottom:4px;"></div>
+        <div id="trend-alert" style="color:var(--danger); font-weight:bold; margin-bottom:4px; display:none;"></div>
+        <div id="trend-suggestion" style="color:var(--text); line-height:1.4;"></div>
+      </div>
+    </div>
+
+    <!-- Legend -->
+    <div class="sidebar-section">
+      <div class="section-label">Legend</div>
+      <div class="legend-items">
+        <div class="legend-row">
+          <div class="legend-swatch" style="background:rgba(255,51,51,0.55);border:1px solid #ff3333"></div>
+          Critical (NDVI &lt; 0.2)
+        </div>
+        <div class="legend-row">
+          <div class="legend-swatch" style="background:rgba(255,170,0,0.55);border:1px solid #ffaa00"></div>
+          Moderate (NDVI 0.2–0.33)
+        </div>
+        <div class="legend-row">
+          <div class="legend-swatch" style="background:rgba(68,136,255,0.45);border:1px solid #4488ff"></div>
+          Low stress (NDVI 0.33–0.4)
+        </div>
+        <div class="legend-row">
+          <div class="legend-swatch" style="background:transparent;border:2px dashed #2dff7a"></div>
+          Your Farm Boundary
+        </div>
+      </div>
+    </div>
+
+    <!-- Zone list -->
+    <div class="sidebar-section" style="flex:1">
+      <div class="section-label">
+        Detected Zones
+        <span class="badge" id="zone-badge">0</span>
+      </div>
+      <div class="zone-list" id="zone-list">
+        <div style="color:var(--muted); font-size:11px; font-family:var(--mono);">Draw a polygon and click Analyze Farm.
+        </div>
+      </div>
+    </div>
+
+    
+  <div class="sidebar-footer">
+    <button class="action-btn analyze-btn" id="analyze-btn" style="width:100%; margin:0;">🚀 Analyze Farm (NDVI)</button>
+    <button class="btn-ghost" id="clear-btn">✕ Clear & Redraw</button>
+    <button class="btn-ghost" id="export-btn" style="display:none">⬇ Export Report (.txt)</button>
+  </div>
+
+  </aside>
+
+  <!-- ── MAP ── -->
+  <div class="map-wrapper">
+    <div id="map"></div>
+    <div id="error-box"></div>
+    <div class="toast" id="toast"></div>
+    <div class="map-overlay">
+      <button class="map-btn active" id="btn-satellite">Satellite</button>
+      <button class="map-btn" id="btn-osm">Street Map</button>
+      <button class="map-btn" id="btn-fit" style="display:none;">Fit Zones</button>
+    </div>
+  </div>
+
+
+  <script>
+    
+    function setStep(n, state) {
+      const el = document.getElementById(`step-${n}`);
+      if(el) el.className = `step ${state}`;
+    }
+
+    function toast(msg, type = "info", dur = 3000) {
+      const t = document.getElementById("toast");
+      if(!t) return;
+      t.textContent = msg;
+      t.className = `toast ${type} show`;
+      setTimeout(() => t.className = `toast ${type}`, dur);
+    }
+    
+    // Global variable for storing loaded zone data to export
+    let zoneData = null;
+
+    const API_URL = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" ? "http://127.0.0.1:5001" : "https://harvestmind-ml.onrender.com";
+
+    // Check API status
+    async function checkAPI() {
+      const statusPill = document.getElementById("api-status");
+      try {
+        const r = await fetch(`${API_URL}/`, { signal: AbortSignal.timeout(3000) });
+        if(r.ok) {
+          statusPill.className = "status-pill live";
+          statusPill.style.color = "var(--accent)";
+          statusPill.style.borderColor = "var(--accent-dim)";
+          statusPill.textContent = "● API CONNECTED";
+        } else {
+          throw new Error("Bad status");
+        }
+      } catch {
+        statusPill.className = "status-pill";
+        statusPill.style.color = "var(--danger)";
+        statusPill.style.borderColor = "var(--danger)";
+        statusPill.textContent = "● API OFFLINE";
+      }
+    }
+    checkAPI();
+    setInterval(checkAPI, 10000);
+
+    // Mock Data generator
+    function getMockZones(farmGeojson) {
+      const geom = farmGeojson.geometry || farmGeojson;
+      const coords = geom.coordinates[0];
+      const lngs = coords.map(c=>c[0]), lats = coords.map(c=>c[1]);
+      const [minX,maxX,minY,maxY] = [Math.min(...lngs),Math.max(...lngs),Math.min(...lats),Math.max(...lats)];
+      const W = maxX-minX, H = maxY-minY;
+
+      const defs = [
+        { pri:"HIGH", ndvi:0.14, cause:"waterlogging", sug:"Drain stagnant water." },
+        { pri:"HIGH", ndvi:0.11, cause:"bollworm", sug:"Emergency spray." },
+        { pri:"MEDIUM", ndvi:0.26, cause:"nitrogen_deficiency", sug:"Urea top-dress." },
+        { pri:"LOW", ndvi:0.37, cause:"drought_stress", sug:"Increase irrigation." }
+      ];
+
+      const features = defs.map((d, i) => {
+        const cx = minX + W*(0.2 + (i%2)*0.4);
+        const cy = minY + H*(0.2 + Math.floor(i/2)*0.4);
+        const rx = W*0.15, ry = H*0.15;
+        const ring = Array.from({length:6}, (_,k) => [+(cx+rx*Math.cos((k/6)*2*Math.PI)).toFixed(6), +(cy+ry*Math.sin((k/6)*2*Math.PI)).toFixed(6)]);
+        ring.push(ring[0]);
+        return {
+          type:"Feature",
+          geometry:{ type:"Polygon", coordinates:[ring] },
+          properties:{
+            zone_id: `MOCK-${i+1}`, 
+            ndvi_value:d.ndvi,
+            area_m2:Math.round(rx*ry*111320*111320*Math.PI),
+            ai_cause: d.cause,
+            ai_suggestion: d.sug,
+            spray_priority: d.pri,
+            data_source:"MOCK"
+          }
+        };
+      });
+      return { type:"FeatureCollection", features, metadata:{ mode:"mock" } };
+    }
+
+
+    // ─────────────────────────────────────────────
+    // INITIALIZE HD MAP
+    // ─────────────────────────────────────────────
+    const map = L.map("map", {
+      center: [17.445, 78.355],   // fallback center
+      zoom: 20,                   // zoomed-in for clarity
+      zoomControl: true,
+      preferCanvas: false         // keeps vector sharp
+    });
+
+    // HD Esri Satellite Layer (Replaces blurry image)
+    const satelliteLayer = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      {
+        attribution: "Esri World Imagery",
+        maxZoom: 22,
+        maxNativeZoom: 19
+      }
+    ).addTo(map);
+
+    const osmLayer = L.tileLayer(
+      "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+      { attribution: "OpenStreetMap", maxZoom: 19 }
+    );
+
+    // Toggle tile layers
+    document.getElementById("btn-satellite").addEventListener("click", () => {
+      map.addLayer(satelliteLayer);
+      map.removeLayer(osmLayer);
+      document.getElementById("btn-satellite").classList.add("active");
+      document.getElementById("btn-osm").classList.remove("active");
+    });
+
+    document.getElementById("btn-osm").addEventListener("click", () => {
+      map.addLayer(osmLayer);
+      map.removeLayer(satelliteLayer);
+      document.getElementById("btn-osm").classList.add("active");
+      document.getElementById("btn-satellite").classList.remove("active");
+    });
+
+    // ─────────────────────────────────────────────
+    // GEOLOCATION: AUTO-ZOOM TO USER
+    // ─────────────────────────────────────────────
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const lat = position.coords.latitude;
+          const lng = position.coords.longitude;
+          map.setView([lat, lng], 20);
+
+          // Add a highly visible custom SVG circle instead of default image marker
+          L.circleMarker([lat, lng], {
+            radius: 10,
+            color: "#ffffff",
+            weight: 3,
+            fillColor: "#4488ff",
+            fillOpacity: 1.0,
+            className: 'location-pulse'
+          }).addTo(map)
+            .bindPopup("<div style='font-family:var(--sans); font-size:12px; color:#222; text-align:center;'>📍 <strong>You are here.</strong><br>Draw your farm polygon nearby.</div>")
+            .openPopup();
+        },
+        (err) => {
+          console.warn("Location access denied or unavailable, using default center.");
+          showError("Could not retrieve current location.");
+        }
+      );
+    }
+
+    // ─────────────────────────────────────────────
+    // LEAFLET DRAW SETUP (FARMER POLYGON DRAWING)
+    // ─────────────────────────────────────────────
+    const drawnItems = new L.FeatureGroup();
+    map.addLayer(drawnItems);
+
+    const drawControl = new L.Control.Draw({
+      draw: {
+        polygon: {
+          allowIntersection: false,
+          showArea: true,
+          shapeOptions: {
+            color: '#2dff7a',
+            weight: 3,
+            fillOpacity: 0.1
+          }
+        },
+        rectangle: true,
+        circle: false,
+        marker: false,
+        polyline: false,
+        circlemarker: false
+      },
+      edit: {
+        featureGroup: drawnItems,
+        remove: true
+      }
+    });
+
+    map.addControl(drawControl);
+
+    let selectedFarmGeoJSON = null;
+
+    map.on(L.Draw.Event.CREATED, function (e) {
+      const layer = e.layer;
+
+      // Enforce ONLY ONE farm area at a time
+      drawnItems.clearLayers();
+      drawnItems.addLayer(layer);
+
+      selectedFarmGeoJSON = layer.toGeoJSON();
+      console.log("Selected Farm Boundary:", selectedFarmGeoJSON);
+
+      // Clear previous analysis if a new polygon is drawn
+      if (window.zoneLayer) {
+        map.removeLayer(window.zoneLayer);
+        window.zoneLayer = null;
+      }
+      if (window.ndviLayer) {
+        map.removeLayer(window.ndviLayer);
+        window.ndviLayer = null;
+      }
+
+      document.getElementById("zone-list").innerHTML = `<div style="color:var(--muted); font-size:11px; font-family:var(--mono);">Farm selected. Click "Analyze Farm" to run AI detection.</div>`;
+      setStep(1, "done"); setStep(2, "active"); toast("Farm boundary drawn.", "success");
+    });
+
+
+    // ─────────────────────────────────────────────
+    // DYNAMIC UI UPDATES & ERROR HANDLING
+    // ─────────────────────────────────────────────
+    function showError(msg) {
+      const errBox = document.getElementById("error-box");
+      errBox.style.display = "block";
+      errBox.innerHTML = `<strong>⚠️ Error:</strong><br>${msg}`;
+      setTimeout(() => { errBox.style.display = "none"; }, 6000);
+    }
+
+    function updateStatus(msg, isError = false) {
+      const statusPill = document.getElementById("api-status");
+      statusPill.textContent = msg;
+      if (isError) {
+        statusPill.style.color = "var(--danger)";
+        statusPill.style.borderColor = "var(--danger)";
+        statusPill.style.animation = "none";
+      } else {
+        statusPill.style.color = "var(--accent)";
+        statusPill.style.borderColor = "var(--accent-dim)";
+        statusPill.style.animation = "border-blink 3s infinite";
+      }
+    }
+
+
+    // ─────────────────────────────────────────────
+    // ANALYZE FARM BUTTON (API FETCH)
+    // ─────────────────────────────────────────────
+    document.getElementById("analyze-btn").addEventListener("click", async () => {
+      if (!selectedFarmGeoJSON) {
+        toast("Please draw your farm boundary first.", "error");
+        return;
+      }
+
+      const btn = document.getElementById("analyze-btn");
+      btn.disabled = true;
+      btn.textContent = "⏳ Analyzing...";
+      setStep(2, "loading"); setStep(3, "active");
+      toast("Sending to backend... (GEE takes 3-10s)", "info", 5000);
+
+      try {
+        const backendUrl = `${API_URL}/analyze`;
+        const reqBody = {
+          ...selectedFarmGeoJSON,
+          crop: document.getElementById("form-crop").value,
+          soil: document.getElementById("form-soil").value,
+          irrigation: document.getElementById("form-irrigation").value,
+          temperature: parseFloat(document.getElementById("form-temperature").value),
+          humidity: parseFloat(document.getElementById("form-humidity").value)
+        };
+        const res = await fetch(backendUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(reqBody)
+        });
+
+        if (!res.ok) throw new Error((await res.json()).error || "Failed to analyze farm.");
+
+        const data = await res.json();
+        
+        zoneData = data.problem_zones_geojson;
+        if(data.health_score) {
+          zoneData.metadata = zoneData.metadata || {};
+          zoneData.metadata.health_score = data.health_score;
+        }
+        setStep(3, "done"); setStep(4, "done");
+        toast(`✓ ${zoneData.features.length} zones detected`, "success");
+        loadZones(zoneData);
+        document.getElementById("export-btn").style.display = "block";
+
+        if (data.tile_url) loadNDVI(data.tile_url);
+      } catch (err) {
+        console.error("Analysis Error:", err);
+        setStep(2, "error"); setStep(3, "error");
+        
+        const errorMsg = err.message || "Unknown error";
+        const useMock = confirm(`Backend Error: ${errorMsg}\n\nLoad DEMO data to see the map visualization instead?`);
+        if (useMock) {
+          zoneData = getMockZones(selectedFarmGeoJSON);
+          loadZones(zoneData);
+          setStep(3, "done"); setStep(4, "done");
+          toast("⚠ Demo data loaded — not real satellite", "info", 5000);
+          document.getElementById("export-btn").style.display = "block";
+        } else {
+          toast(`❌ API error: ${errorMsg}`, "error", 6000);
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🚀 Analyze Farm (NDVI)";
+      }
+    });
+
+    document.getElementById("clear-btn").addEventListener("click", () => {
+      drawnItems.clearLayers();
+      if(window.zoneLayer) { map.removeLayer(window.zoneLayer); window.zoneLayer = null; }
+      if(window.ndviLayer) { map.removeLayer(window.ndviLayer); window.ndviLayer = null; }
+      selectedFarmGeoJSON = null; zoneData = null;
+      document.getElementById("export-btn").style.display = "none";
+      document.getElementById("zone-list").innerHTML = `<div style="color:var(--muted); font-size:11px; font-family:var(--mono);">Draw a polygon and click Analyze Farm.</div>`;
+      setStep(1, "active"); setStep(2, ""); setStep(3, ""); setStep(4, "");
+      toast("Cleared. Draw a new boundary.", "info");
+      document.getElementById("zone-count").textContent = "0";
+      document.getElementById("area-total").textContent = "0";
+      document.getElementById("ndvi-min").textContent = "—";
+      document.getElementById("critical-count").textContent = "0";
+    });
+
+    document.getElementById("export-btn").addEventListener("click", () => {
+      if (!zoneData || !zoneData.features) return;
+      
+      const lines = [
+        "CROP SCAN REPORT — Agriculture Intelligence System",
+        "==================================================",
+        `Generated: ${new Date().toLocaleString()}`,
+        ""
+      ];
+
+      if (zoneData.metadata && zoneData.metadata.health_score) {
+        const hs = zoneData.metadata.health_score;
+        lines.push(`FARM HEALTH SCORE: ${hs.score} (Grade: ${hs.grade} - ${hs.label})`);
+        lines.push("--------------------------------------------------");
+        lines.push("");
+      }
+
+      zoneData.features.forEach(f => {
+        const p = f.properties;
+        lines.push(`Zone: ${p.zone_id}`);
+        lines.push(`  NDVI: ${p.ndvi_value !== undefined ? p.ndvi_value.toFixed(3) : "N/A"}`);
+        lines.push(`  Area: ${p.area_m2} m² (${(p.area_m2/10000).toFixed(2)} ha)`);
+        lines.push(`  AI Cause: ${(p.ai_cause || "").replace(/_/g, " ")}   Confidence: ${Math.round((p.ai_confidence || 0) * 100)}%`);
+        lines.push(`  Suggestion: ${p.ai_suggestion || "—"}`);
+        lines.push("");
+      });
+
+      const textOutput = lines.join("\n");
+      const blob = new Blob([textOutput], { type: "text/plain" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `crop_scan_report_${Date.now()}.txt`; a.click();
+      URL.revokeObjectURL(url);
+      toast("Report downloaded", "success");
+    });
+
+
+
+    // ─────────────────────────────────────────────
+    // DYNAMIC RENDER: ZONES & HEATMAP
+    // ─────────────────────────────────────────────
+    let zoneMarkers = [];
+
+    function severityColor(severity) {
+      return { HIGH: "#ff3333", MEDIUM: "#ffaa00", LOW: "#4488ff", NONE: "#2dff7a" }[severity] || "#ff4444";
+    }
+    function ndviColor(ndvi) {
+      if (ndvi < 0.2) return "#ff3333";
+      if (ndvi < 0.3) return "#ff6600";
+      if (ndvi < 0.4) return "#ffaa00";
+      return "#2dff7a";
+    }
+
+    function loadZones(geojson) {
+      if (window.zoneLayer) {
+        map.removeLayer(window.zoneLayer);
+      }
+
+      zoneMarkers = [];
+
+      window.zoneLayer = L.geoJSON(geojson, {
+        style: (feature) => {
+          const severity = feature.properties.spray_priority || "HIGH";
+          return {
+            color: severityColor(severity),
+            weight: 2,
+            fillColor: severityColor(severity),
+            fillOpacity: 0.35,
+            opacity: 0.9,
+          };
+        },
+        onEachFeature: (feature, layer) => {
+          const p = feature.properties;
+          const ndvi = p.ndvi_value !== undefined ? p.ndvi_value.toFixed(2) : "N/A";
+          const area = p.area_m2 ? p.area_m2.toLocaleString() : "N/A";
+
+          layer.bindPopup(`
+        <div class="popup-inner">
+          <div class="popup-title">${p.spray_priority || 'PROBLEM'} — Zone ${p.zone_id || ''}</div>
+          <div class="popup-row">
+            <span>NDVI Value</span>
+            <strong style="color:${ndviColor(p.ndvi_value)}">${ndvi}</strong>
+          </div>
+          <div class="popup-row">
+            <span>Area</span>
+            <strong>${area} m²</strong>
+          </div>
+          <div class="popup-row">
+            <span>AI Cause</span>
+            <strong style="text-transform:capitalize;">${(p.ai_cause || "unknown").replace('_', ' ')}</strong>
+          </div>
+          <div class="popup-suggestion">
+            💡 ${p.ai_suggestion || "Action recommended"}
+          </div>
+        </div>
+      `, {
+            maxWidth: 300,
+            className: "agri-popup"
+          });
+
+          layer.on("mouseover", () => layer.setStyle({ fillOpacity: 0.6, weight: 3 }));
+          layer.on("mouseout", () => layer.setStyle({ fillOpacity: 0.35, weight: 2 }));
+
+          zoneMarkers.push({ layer, feature });
+        }
+      }).addTo(map);
+
+      if (geojson.features && geojson.features.length > 0) {
+        map.fitBounds(window.zoneLayer.getBounds().pad(0.2));
+      }
+      buildSidebar(geojson);
+    }
+
+    function loadNDVI(tileUrl) {
+      if (window.ndviLayer) {
+        map.removeLayer(window.ndviLayer);
+      }
+      window.ndviLayer = L.tileLayer(tileUrl, {
+        opacity: 0.5,
+        zIndex: 10
+      }).addTo(map);
+    }
+
+
+    // ─────────────────────────────────────────────
+    // BUILD SIDEBAR DYNAMICALLY
+    // ─────────────────────────────────────────────
+    function buildSidebar(geojson) {
+      const features = geojson.features;
+      const zoneList = document.getElementById("zone-list");
+      zoneList.innerHTML = "";
+
+      let totalArea = 0;
+      let minNDVI = 1;
+      let criticalCount = 0;
+
+      features.forEach((feature, i) => {
+        const p = feature.properties;
+        totalArea += p.area_m2 || 0;
+        if (p.ndvi_value !== undefined && p.ndvi_value < minNDVI) minNDVI = p.ndvi_value;
+        if (p.spray_priority === "HIGH") criticalCount++;
+
+        const sev = p.spray_priority || 'HIGH';
+        const item = document.createElement("div");
+        item.className = `zone-item severity-${sev.toLowerCase()}`;
+        item.innerHTML = `
+      <div class="zone-name">${p.zone_id || 'ZONE-' + String(i + 1).padStart(3, "0")}</div>
+      <div class="zone-meta">
+        <span>NDVI: ${p.ndvi_value?.toFixed(2) ?? "N/A"}</span>
+        <span>${((p.area_m2 || 0) / 1000).toFixed(1)}k m²</span>
+      </div>
+      <div class="severity-badge ${sev}">${sev}</div>
+    `;
+
+        item.addEventListener("click", () => {
+          document.querySelectorAll(".zone-item").forEach(el => el.classList.remove("active"));
+          item.classList.add("active");
+
+          // Fly to zone center
+          if (feature.geometry && feature.geometry.coordinates) {
+            const coords = feature.geometry.type === 'Polygon' ? feature.geometry.coordinates[0] : null;
+            if (coords && coords.length > 0) {
+              const lats = coords.map(c => c[1]);
+              const lngs = coords.map(c => c[0]);
+              const center = [
+                (Math.min(...lats) + Math.max(...lats)) / 2,
+                (Math.min(...lngs) + Math.max(...lngs)) / 2
+              ];
+              map.flyTo(center, 18, { duration: 1.2 });
+            }
+          }
+
+          if (zoneMarkers[i]) {
+            setTimeout(() => zoneMarkers[i].layer.openPopup(), 1300);
+          }
+        });
+
+        zoneList.appendChild(item);
+      });
+
+      // Update stats
+      document.getElementById("zone-count").textContent = features.length;
+      document.getElementById("zone-badge").textContent = features.length;
+      document.getElementById("area-total").textContent = Math.round(totalArea).toLocaleString();
+      document.getElementById("ndvi-min").textContent = minNDVI === 1 ? "N/A" : minNDVI.toFixed(2);
+      document.getElementById("critical-count").textContent = criticalCount;
+    }
+
+    // Fit map to zones button
+    document.getElementById("btn-fit").addEventListener("click", () => {
+      if (window.zoneLayer) {
+        const bounds = window.zoneLayer.getBounds();
+        if (bounds.isValid()) {
+          map.flyToBounds(bounds.pad(0.3), { duration: 1.0 });
+        }
+      }
+    });
+
+    // ─────────────────────────────────────────────
+    // NEW FEATURES: Weather, ML Trend, Health Score
+    // ─────────────────────────────────────────────
+    let chartInstance = null;
+    let weatherDataset = null;
+
+    const originalBuildSidebar = buildSidebar;
+    buildSidebar = function(geojson) {
+      originalBuildSidebar(geojson);
+      if (geojson && geojson.metadata && geojson.metadata.health_score) {
+        updateHealthScoreUI(geojson.metadata.health_score);
+      }
+      
+      const mockDates = ["2024-04-01", "2024-04-05", "2024-04-10", "2024-04-15", "2024-04-20", "2024-04-25", "2024-04-30"];
+      const mockValues = [0.45, 0.42, 0.38, 0.35, 0.30, 0.28, 0.25];
+      plotNDVIChart(mockDates, mockValues);
+    };
+
+    function updateHealthScoreUI(scoreData) {
+      const el = document.getElementById("stat-health-score");
+      if(el && scoreData) {
+        el.textContent = `${scoreData.score} ${scoreData.grade}`;
+        if(scoreData.score >= 80) el.style.color = "var(--accent)";
+        else if(scoreData.score >= 40) el.style.color = "var(--warn)";
+        else el.style.color = "var(--danger)";
+      }
+    }
+
+    function plotNDVIChart(dates, values) {
+      const ctx = document.getElementById('ndviChart');
+      if(!ctx) return;
+      document.getElementById('chart-section').style.display = 'block';
+
+      if (chartInstance) {
+        chartInstance.destroy();
+      }
+
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: dates,
+          datasets: [{
+            label: 'NDVI',
+            data: values,
+            borderColor: '#2dff7a',
+            backgroundColor: 'rgba(45, 255, 122, 0.1)',
+            yAxisID: 'y',
+            fill: true,
+            tension: 0.3
+          }]
+        },
+        options: {
+          responsive: true,
+          scales: {
+            y: {
+              type: 'linear',
+              display: true,
+              position: 'left',
+              min: 0,
+              max: 1
+            },
+            y1: {
+              type: 'linear',
+              display: false,
+              position: 'right',
+              min: 0,
+              max: 20,
+              grid: { drawOnChartArea: false }
+            }
+          },
+          plugins: {
+            legend: { display: false }
+          }
+        }
+      });
+
+      if (selectedFarmGeoJSON) {
+        const coords = selectedFarmGeoJSON.geometry.coordinates[0][0];
+        fetchWeatherData(coords[1], coords[0]);
+      } else {
+        fetchWeatherData(17.445, 78.355);
+      }
+
+      fetchPredictTrend(dates, values);
+    }
+
+    async function fetchWeatherData(lat, lng) {
+      try {
+        const res = await fetch(`${API_URL}/weather-timeseries/mock`, {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({lat, lng, days: chartInstance.data.labels.length})
+        });
+        const data = await res.json();
+        if(data.status === "ok") {
+          weatherDataset = {
+            label: 'Precipitation (mm)',
+            data: data.precipitation,
+            type: 'bar',
+            backgroundColor: 'rgba(68, 136, 255, 0.4)',
+            yAxisID: 'y1'
+          };
+        }
+      } catch(e) {
+        console.error("Weather error", e);
+      }
+    }
+
+    document.getElementById("toggle-weather-btn")?.addEventListener("click", () => {
+      if(!chartInstance || !weatherDataset) return;
+      
+      const hasWeather = chartInstance.data.datasets.length > 1;
+      if (hasWeather) {
+        chartInstance.data.datasets.pop();
+        chartInstance.options.scales.y1.display = false;
+      } else {
+        chartInstance.data.datasets.push(weatherDataset);
+        chartInstance.options.scales.y1.display = true;
+      }
+      chartInstance.update();
+    });
+
+    async function fetchPredictTrend(dates, values) {
+      try {
+        const reqBody = {
+          dates, values,
+          crop: document.getElementById("form-crop").value,
+          soil: document.getElementById("form-soil").value,
+          irrigation: document.getElementById("form-irrigation").value,
+          temperature: parseFloat(document.getElementById("form-temperature").value),
+          humidity: parseFloat(document.getElementById("form-humidity").value)
+        };
+
+        const res = await fetch(`${API_URL}/predict-trend/mock`, {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(reqBody)
+        });
+        const data = await res.json();
+        
+        document.getElementById("trend-banner").style.display = "block";
+        document.getElementById("trend-cause").textContent = `Cause: ${data.cause.replace(/_/g, ' ')}`;
+        document.getElementById("trend-confidence").textContent = `Confidence: ${(data.confidence * 100).toFixed(1)}%`;
+        document.getElementById("trend-suggestion").textContent = `💡 ${data.suggestion}`;
+        
+        const alertEl = document.getElementById("trend-alert");
+        if (data.trend_alert) {
+          alertEl.textContent = data.trend_alert;
+          alertEl.style.display = "block";
+        } else {
+          alertEl.style.display = "none";
+        }
+      } catch(e) {
+        console.error("Predict trend error", e);
+      }
+    }
+  </script>
+    <script>lucide.createIcons();</script>
+</body>
+
+</html>

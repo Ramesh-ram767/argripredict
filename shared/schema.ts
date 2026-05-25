@@ -30,6 +30,9 @@ export const users = mysqlTable("users", {
   email: varchar("email", { length: 255 }).unique(),
   firstName: varchar("first_name", { length: 100 }),
   lastName: varchar("last_name", { length: 100 }),
+  phone: varchar("phone", { length: 50 }),
+  age: int("age"),
+  address: text("address"),
   profileImageUrl: varchar("profile_image_url", { length: 1024 }),
   role: varchar("role", { length: 50 }).notNull().default("farmer"), // farmer, guider, admin
   language: varchar("language", { length: 10 }).notNull().default("en"),
