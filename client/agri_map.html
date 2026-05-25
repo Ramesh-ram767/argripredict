@@ -864,15 +864,14 @@
     }
     
     // Global variable for storing loaded zone data to export
-    let zoneData = null;
-
-    const API_URL = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" ? "http://127.0.0.1:5001" : "https://harvestmind-ml.onrender.com";
+    // Use Node backend proxies instead of directly calling ML server
+    const API_URL = "/api/ml";
 
     // Check API status
     async function checkAPI() {
       const statusPill = document.getElementById("api-status");
       try {
-        const r = await fetch(`${API_URL}/`, { signal: AbortSignal.timeout(3000) });
+        const r = await fetch(`${API_URL}/health`, { signal: AbortSignal.timeout(3000) });
         if(r.ok) {
           statusPill.className = "status-pill live";
           statusPill.style.color = "var(--accent)";

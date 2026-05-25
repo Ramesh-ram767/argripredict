@@ -6,45 +6,23 @@ This guide outlines how to deploy your full-stack Node.js + Python + MySQL + Goo
 
 ## 📋 Architectural Overview
 
+The architecture follows a secure **API Gateway** pattern:
+
+```
+Frontend (Browser)  ───>  Node.js API (Port 5000)  ───>  Python ML Service (Port 5001)  ───>  Google Earth Engine
+```
+
+The frontend **NEVER** talks to the Python ML service directly. This protects your ML infrastructure, centralized authentication, and prevents CORS issues. The Node.js server proxies all requests to the ML service.
+
 To deploy successfully, your hosting platform must support:
-1. **Node.js (v18+) Environment**: Runs the Express server (`server/index.ts`) and serves the static HTML/JS pages in `public/`.
-2. **Python (v3.8+) Environment**: Runs the CatBoost and XGBoost ML prediction scripts (`predict_yield.py`, `predict_fertilizer.py`) and the Flask server (`server.py`) for Google Earth Engine (GEE).
+1. **Node.js (v18+) Environment**: Runs the Express server (`server/index.ts`) and serves the static HTML/JS pages in `client/`.
+2. **Python (v3.10+) Environment**: Runs the CatBoost and XGBoost ML prediction models and the Flask server for Google Earth Engine (GEE).
 3. **MySQL (v8.0+) Database**: Stores users, crops, predictions, marketplace listings, PMFBY insurance registrations, and chats.
-4. **Google Earth Engine API Access**: Authenticates satellite requests.
+4. **Google Earth Engine API Access**: Authenticates satellite requests securely via ENV variables.
 
 ---
 
-## 🛠️ Step 1: Make Frontend API URLs Dynamic
-
-Currently, your frontend files hardcode `http://127.0.0.1:5001` for the Flask GEE server. When deployed, your browser will try to contact `127.0.0.1` on your local computer, which will fail. 
-
-### 🔧 Code Patch for `public/agri_map.html` and `public/spray_map.html`
-
-Update the backend URL logic to check if the user is running locally or in production.
-
-For example, replace:
-```javascript
-const backendUrl = "http://127.0.0.1:5001/analyze";
-```
-With:
-```javascript
-const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-const backendUrl = isLocal ? "http://127.0.0.1:5001/analyze" : "https://your-flask-backend.onrender.com/analyze";
-```
-
-Do the same for the API health checks and mock endpoints, e.g.:
-```javascript
-const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-const flaskBaseUrl = isLocal ? "http://127.0.0.1:5001" : "https://your-flask-backend.onrender.com";
-
-// Use flaskBaseUrl dynamically in your fetches:
-const r = await fetch(`${flaskBaseUrl}/`, { ... });
-const res = await fetch(`${flaskBaseUrl}/weather-timeseries/mock`, { ... });
-```
-
----
-
-## 🗄️ Step 2: Database Migration & Setup
+## 🗄️ Step 1: Database Migration & Setup
 
 Your project uses **Drizzle ORM** with MySQL. You can use any cloud MySQL provider (such as **Railway**, **Aiven**, **AWS RDS**, or **DigitalOcean**).
 
@@ -60,102 +38,101 @@ Your project uses **Drizzle ORM** with MySQL. You can use any cloud MySQL provid
 
 ---
 
-## 🛰️ Step 3: Google Earth Engine (GEE) Authentication
+## 🛰️ Step 2: Google Earth Engine (GEE) Authentication
 
 In production, the Flask server cannot prompt you to copy/paste an authentication code via browser. You must authenticate using a **GCP Service Account**.
 
 1. Go to the [Google Cloud Console](https://console.cloud.google.com/).
 2. Create a new Service Account and give it access to Google Earth Engine API.
-3. Generate a JSON private key file (`api-key-gee.json`) for the Service Account.
-4. Upload or supply the JSON credentials in your production host.
-5. In your production startup code, authenticate the Earth Engine client using the private key:
-   ```python
-   # Inside server.py or agri_ndvi_backend.py:
-   import ee
-   
-   def initialize_earth_engine():
-       try:
-           # Authenticate using private key file
-           credentials = ee.ServiceAccountCredentials(
-               "your-service-account-email@gserviceaccount.com", 
-               "path/to/api-key-gee.json"
-           )
-           ee.Initialize(credentials)
-           print("Earth Engine successfully initialized with Service Account key.")
-       except Exception as e:
-           print(f"Failed to initialize Earth Engine: {e}")
-   ```
+3. Generate a JSON private key file for the Service Account.
+4. Open the JSON file in a text editor, copy its entire contents, and set it as an Environment Variable in your deployment host:
+   `GEE_CREDENTIALS_JSON='{ "type": "service_account", "project_id": ... }'`
+
+The Python service (`agri_ndvi_backend.py`) is programmed to detect this variable automatically and authenticate headlessly, preventing you from needing to commit `.json` files to Git.
 
 ---
 
-## ☁️ Step 4: Choose a Deployment Strategy
+## ☁️ Step 3: Choose a Deployment Strategy
 
-There are two primary ways to deploy your multi-language app:
+There are two primary ways to deploy your multi-language app for production:
 
 ### 🌟 Option A: Deploying to Railway (Recommended)
 
-Railway is excellent for hybrid applications because you can easily spin up a MySQL database, a Node service, and a Python service side-by-side.
+Railway is excellent for hybrid applications because you can spin up a MySQL database, a Node service, and a Python service side-by-side. 
+**WARNING:** Because this is a monorepo, auto-detection will fail. You must configure the services manually.
 
 1. **Deploy MySQL Database**:
    * Click **New Project** -> **Provision MySQL**.
-2. **Deploy the Node.js Backend & Frontend**:
-   * Connect your GitHub Repository.
+
+2. **Deploy the Node.js API Gateway**:
+   * Connect your GitHub Repository (the root folder).
+   * Go to **Settings**:
+     * Root Directory: `/`
+     * Build Command: `npm run build`
+     * Start Command: `npm run start`
    * Add Environment Variables:
      * `DATABASE_URL` (Bind to the Railway MySQL connection string)
-     * `PORT` (usually `5000` or automatically managed by Railway)
      * `SESSION_SECRET` (A strong random string)
-   * Railway will automatically detect the Node.js project, run `npm run build`, and launch the web server.
-3. **Deploy the Flask Backend (NDVI/GEE)**:
-   * Deploy the same repository as a separate service on Railway.
-   * Set the Start Command to: `python server.py`.
-   * Add the required environment variables (GEE Service Account credentials, etc.).
-   * Retrieve the public domain Railway gives this service and insert it into the frontend's dynamic `flaskBaseUrl` check.
+     * `ML_SERVICE_URL` (Leave blank for now, we will add it after Step 3)
+     * `WEATHER_API_KEY` & `GEMINI_API_KEY`
+   * Generate Domain. Verify it's running via `https://your-domain/health`.
 
-### 📦 Option B: Containerization with Docker (Universal Deployment)
+3. **Deploy the Python ML Service**:
+   * Connect the exact same GitHub Repository again as a new service.
+   * Go to **Settings**:
+     * Root Directory: `/ml-service`
+     * Start Command: `gunicorn main:app --bind 0.0.0.0:$PORT`
+   * Add Environment Variables:
+     * `GEE_CREDENTIALS_JSON` (Your Google Cloud JSON string)
+   * Generate Domain. Verify it's running via `https://your-ml-domain/health`.
 
-You can containerize both servers and run them under a single port or host them anywhere that supports Docker (Render, Railway, AWS ECS, DigitalOcean App Platform).
+4. **Link Them Together**:
+   * Copy the ML Service domain.
+   * Paste it into the Node API Gateway's `ML_SERVICE_URL` environment variable.
 
-Here is a sample `Dockerfile` to run both services together:
+### 📦 Option B: Containerization with Docker Compose (Universal)
 
-```dockerfile
-# Use an official Python runtime with Node installed
-FROM nikolaik/python-nodejs:python3.10-nodejs18-slim
+Never use `CMD process1 & process2` in a production Dockerfile. Instead, use `docker-compose` to run isolated, scalable containers.
 
-WORKDIR /app
+Create a `docker-compose.yml` in your root directory:
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    && rm -rf /var/lib/apt/lists/*
+```yaml
+version: '3.8'
 
-# Copy and install Node packages
-COPY package*.json ./
-RUN npm install
+services:
+  node-backend:
+    build: 
+      context: .
+      dockerfile: Dockerfile.node
+    ports:
+      - "5000:5000"
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - ML_SERVICE_URL=http://ml-backend:5001
+    depends_on:
+      - ml-backend
 
-# Copy and install Python packages
-COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
-
-# Copy the rest of the application
-COPY . .
-
-# Build Vite frontend assets & Express code
-RUN npm run build
-
-# Expose Node Port (5000) and Flask Port (5001)
-EXPOSE 5000
-EXPOSE 5001
-
-# Start both servers (using a process manager or a simple shell script)
-CMD python server.py & npm run start
+  ml-backend:
+    build:
+      context: ./ml-service
+      dockerfile: Dockerfile.python
+    ports:
+      - "5001:5001"
+    environment:
+      - GEE_CREDENTIALS_JSON=${GEE_CREDENTIALS_JSON}
 ```
+*(You will need to create separate Dockerfiles for Node and Python).*
 
 ---
 
-## 🚀 Checklist to Confirm Readiness
+## 🚀 Final Production Checklist
 
-* [x] **Python Dependencies**: Created `requirements.txt` with all ML and GEE libraries.
-* [ ] **Dynamic API URLs**: Updated hardcoded `127.0.0.1:5001` URLs in `agri_map.html` and `spray_map.html` to toggle dynamically between localhost (for dev) and production URLs.
-* [ ] **Database URL**: Set `DATABASE_URL` to point to a production-ready MySQL instance.
-* [ ] **GEE Authentication**: Created a GCP Service Account JSON key for Earth Engine headless authentication.
-* [ ] **API Keys**: Configured Google Gemini API and OpenWeather API keys in the production environment settings.
+DO NOT DEPLOY until you have verified the following:
+
+* [ ] **No Secrets Committed**: Ensure `.env` and `api-key.json` are strictly ignored in `.gitignore`.
+* [ ] **Health Routes**: Verify `/health` on Node and `/health` on Python return `200 OK` locally.
+* [ ] **Local Production Build**: Run `npm run build` and `npm start` locally. It must work before cloud deployment.
+* [ ] **Local WSGI Server**: Navigate to `ml-service` and run `gunicorn main:app` (Mac/Linux) or `waitress-serve --port=5001 main:app` (Windows). It must boot without crashing.
+* [ ] **ML Proxying Verified**: Draw a polygon on the map locally and ensure the Network tab shows a call to `/api/ml/analyze` (NOT `127.0.0.1:5001/analyze`).
+* [ ] **GEE Authentication**: Ensure `GEE_CREDENTIALS_JSON` is populated in the cloud.
+* [ ] **Database Connection**: Run `npm run db:push` against your production MySQL instance.
