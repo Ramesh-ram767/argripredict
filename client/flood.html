@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="/js/global-init.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flood Analysis - AgriPredict SaaS</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/flood.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/animations.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- SaaS Sidebar Navigation -->
+                <aside class="sidebar">
+            <div class="logo">Agri<span>Predict</span></div>
+            <nav class="sidebar-nav">
+                <div class="sidebar-group-label">ANALYTICS</div>
+                <a href="/dashboard.html" data-page="dashboard.html"><i data-lucide="layout-dashboard"></i> Dashboard</a>
+                <a href="/drone.html" data-page="drone.html"><i data-lucide="scan-line"></i> Drone Mapping</a>
+                <a href="/dashboard.html#satellite-scan" data-page="satellite"><i data-lucide="satellite"></i> NDVI Scan</a>
+                <a href="/map.html" data-page="map.html"><i data-lucide="map"></i> GPS Tracker</a>
+                <a href="/flood.html" class="active" data-page="flood.html"><i data-lucide="waves"></i> Flood Analysis</a>
+
+                <div class="sidebar-group-label">AI TOOLS</div>
+                <a href="/spray_map.html" data-page="spray_map.html"><i data-lucide="radar"></i> Spray Planner</a>
+                <a href="/agri_map.html" data-page="agri_map.html"><i data-lucide="shield"></i> Disease Detection</a>
+                <a href="/prediction.html" data-page="prediction.html"><i data-lucide="flask-conical"></i> Yield Prediction</a>
+                <a href="/soil-testing.html" data-page="soil-testing.html"><i data-lucide="test-tube"></i> Soil Testing</a>
+
+                <div class="sidebar-group-label">SYSTEM</div>
+                <a href="/marketplace.html" data-page="marketplace.html"><i data-lucide="shopping-cart"></i> Marketplace</a>
+                <a href="/insurance.html" data-page="insurance.html"><i data-lucide="shield-check"></i> Crop Insurance</a>
+                <a href="/analytics.html" data-page="analytics.html"><i data-lucide="bar-chart-3"></i> Reports</a>
+                <a href="/profile.html" data-page="profile.html"><i data-lucide="user"></i> Profile</a>
+                
+                <div class="sidebar-spacer"></div>
+                <a href="#" onclick="logout(); return false;" style="color:var(--muted)"><i data-lucide="log-out"></i> Logout</a>
+            </nav>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content fade-in">
+            <header class="page-header" style="display:flex; justify-content:space-between; align-items:flex-end;">
+                <div>
+                    <h1>Flood Analysis Center</h1>
+                    <p>Live topographical moisture diagnostics and risk plotting.</p>
+                </div>
+            </header>
+
+            <div class="dashboard-grid">
+                <!-- Global Flood Risk & Causes Module (Moved to span 8 width) -->
+                <div class="flood-widget-container col-span-8" style="background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);">
+                    <div class="water-wave water-wave-back"></div>
+                    <div class="water-wave"></div>
+                    <div class="flood-widget-content">
+                        <h2 class="widget-header" style="color:white; text-shadow: 0 2px 4px rgba(0,0,0,0.5); margin: 0; display:flex; align-items:center; gap:0.5rem;"><span style="font-size:1.5rem">🌊</span> Flood Risk & Causes</h2>
+                        <p style="color: rgba(255,255,255,0.6); font-size: 0.85rem; margin-top: 0.2rem;">Detailed soil waterlogging tracker</p>
+                        
+                        <div class="flood-indicators">
+                            <div class="flood-item">
+                                <span>Rainfall (Past 7 Days)</span>
+                                <strong>142mm</strong>
+                            </div>
+                            <div class="flood-item">
+                                <span>Current Soil Saturation</span>
+                                <strong style="color: #fca5a5;">92%</strong>
+                            </div>
+                            <div class="flood-item">
+                                <span>Terrain Drainage Factor</span>
+                                <strong>Poor</strong>
+                            </div>
+                        </div>
+                        
+                        <div class="flood-recommendation">
+                            <span style="font-size: 1.2rem;">⚠️</span>
+                            <span><strong>Severe Warning:</strong> High risk of root rot detected. Recommendation: Clear field drainage trenches immediately and contact crop insurance if applicable.</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Information Pane -->
+                <div class="glass-card col-span-4" style="display: flex; flex-direction: column;">
+                    <div class="widget-header">📖 Flood Information</div>
+                    <p style="font-size: 0.9rem; color: var(--text); line-height:1.6; margin-bottom: 1rem;">
+                        Waterlogging severely restricts root oxygen supply causing asphyxiation. During heavy monsoon seasons, clay-heavy topography retains exponential water weight slowing percolation rates dramatically.
+                    </p>
+                    <ul style="font-size: 0.85rem; padding-left: 1rem; color: var(--text);">
+                        <li><strong>Symptoms:</strong> Yellowing leaves, wilting despite wet soil.</li>
+                        <li><strong>Nitrogen Loss:</strong> High risk of denitrification.</li>
+                        <li><strong>Action:</strong> Utilize raised beds for subsequent plantings.</li>
+                    </ul>
+                </div>
+            </div>
+            
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/i18n.js"></script>
+    <script src="/js/utils.js"></script>
+    <script>lucide.createIcons();</script>
+</body>
+</html>

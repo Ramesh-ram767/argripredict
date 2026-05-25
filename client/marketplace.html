@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <script src="/js/global-init.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agri Marketplace — AgriPredict</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .widget-header {
+            font-family: var(--font-display);
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        /* Marketplace Navbar Tabs */
+        .marketplace-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            overflow-x: auto;
+            border-bottom: 2px solid rgba(0,0,0,0.1);
+        }
+        
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--muted);
+            font-size: 1.1rem;
+            font-weight: 600;
+            padding: 0.8rem 1.5rem;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+        
+        .tab-btn:hover {
+            color: var(--primary);
+        }
+        
+        .tab-btn.active {
+            color: var(--primary);
+            border-bottom: 3px solid var(--primary);
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .listing-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .listing-card {
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .price-badge {
+            background: linear-gradient(135deg, var(--green-mid), var(--green-bright));
+            color: white;
+            padding: 0.3rem 0.8rem;
+            border-radius: 999px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            display: inline-block;
+        }
+
+        .phone-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            background: var(--primary);
+            color: white;
+            text-decoration: none;
+            padding: 0.6rem;
+            border-radius: var(--radius-md);
+            margin-top: 1rem;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+        
+        .phone-btn:hover {
+            background: var(--primary-dark, #1E3A8A); /* Adjust if primary-dark missing */
+        }
+
+        .market-split-grid {
+            display: grid; 
+            grid-template-columns: 2fr 1fr; 
+            gap: 1.5rem; 
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 900px) {
+            .market-split-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Modal styling */
+        .modal-overlay {
+            display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6);
+            z-index: 1000; align-items: center; justify-content: center; backdrop-filter: blur(5px);
+            padding: 1rem;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-content {
+            background: var(--card-bg, #fff); border: 1px solid var(--borders); padding: 2rem;
+            border-radius: var(--radius-lg); width: 100%; max-width: 600px;
+            max-height: 90vh; overflow-y: auto; position: relative;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        .modal-close {
+            position: absolute; top: 1rem; right: 1.5rem; background: none; border: none;
+            font-size: 1.5rem; cursor: pointer; color: var(--muted);
+        }
+        .modal-close:hover { color: var(--text); }
+        .header-actions {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 1rem;
+        }
+    </style>
+    <link rel="stylesheet" href="/css/flood.css">
+    <link rel="stylesheet" href="/css/animations.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- SaaS Sidebar Navigation -->
+                <aside class="sidebar">
+            <div class="logo">Agri<span>Predict</span></div>
+            <nav class="sidebar-nav">
+                <div class="sidebar-group-label">ANALYTICS</div>
+                <a href="/dashboard.html" data-page="dashboard.html"><i data-lucide="layout-dashboard"></i> Dashboard</a>
+                <a href="/drone.html" data-page="drone.html"><i data-lucide="scan-line"></i> Drone Mapping</a>
+                <a href="/dashboard.html#satellite-scan" data-page="satellite"><i data-lucide="satellite"></i> NDVI Scan</a>
+                <a href="/map.html" data-page="map.html"><i data-lucide="map"></i> GPS Tracker</a>
+                <a href="/flood.html" data-page="flood.html"><i data-lucide="waves"></i> Flood Analysis</a>
+
+                <div class="sidebar-group-label">AI TOOLS</div>
+                <a href="/spray_map.html" data-page="spray_map.html"><i data-lucide="radar"></i> Spray Planner</a>
+                <a href="/agri_map.html" data-page="agri_map.html"><i data-lucide="shield"></i> Disease Detection</a>
+                <a href="/prediction.html" data-page="prediction.html"><i data-lucide="flask-conical"></i> Yield Prediction</a>
+                <a href="/soil-testing.html" data-page="soil-testing.html"><i data-lucide="test-tube"></i> Soil Testing</a>
+
+                <div class="sidebar-group-label">SYSTEM</div>
+                <a href="/marketplace.html" class="active" data-page="marketplace.html"><i data-lucide="shopping-cart"></i> Marketplace</a>
+                <a href="/insurance.html" data-page="insurance.html"><i data-lucide="shield-check"></i> Crop Insurance</a>
+                <a href="/analytics.html" data-page="analytics.html"><i data-lucide="bar-chart-3"></i> Reports</a>
+                <a href="/profile.html" data-page="profile.html"><i data-lucide="user"></i> Profile</a>
+                
+                <div class="sidebar-spacer"></div>
+                <a href="#" onclick="logout(); return false;" style="color:var(--muted)"><i data-lucide="log-out"></i> Logout</a>
+            </nav>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content fade-in">
+            <header class="page-header">
+                <h1>Global Marketplace</h1>
+                <p>Buy, sell, and rent crops, tools, and cattle directly with nearby farmers.</p>
+            </header>
+            
+
+            <div class="marketplace-tabs">
+                <button class="tab-btn active" onclick="switchTab('buy-sell')">🌾 Buy & Sell Crops</button>
+                <button class="tab-btn" onclick="switchTab('agri-tools')">🚜 Agri Tools</button>
+                <button class="tab-btn" onclick="switchTab('cattle-pets')">🐄 Cattle & Pets</button>
+                <button class="tab-btn" onclick="switchTab('ff-seeds')">🌱 FF Seeds</button>
+            </div>
+
+            <!-- TAB: BUY & SELL CROPS -->
+            <div id="buy-sell" class="tab-content active">
+                <div class="market-split-grid">
+                    <div class="glass-card" style="padding: 1.5rem;">
+                        <div class="header-actions">
+                            <h2 class="widget-header" style="margin-bottom:0;">Current Crop Listings</h2>
+                            <button class="btn btn-primary" onclick="openMarketModal('modal-crop')">➕ Add Crop</button>
+                        </div>
+                        <div id="crop-listings" class="listing-grid">
+                            <p style="color: var(--muted)">Loading listings...</p>
+                        </div>
+                    </div>
+
+                    <!-- Market Prices API Sidebar -->
+                    <div class="glass-card" style="padding: 1.5rem;">
+                        <h2 class="widget-header">📊 Live Mandi Prices</h2>
+                        <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 1rem;">Powered by Govt of India AGMARKNET API</p>
+                        <select id="mandi-crop-select" class="form-control" style="margin-bottom: 1rem;" onchange="fetchMandiPrices()">
+                            <option value="wheat">Wheat</option>
+                            <option value="paddy">Paddy / Rice</option>
+                            <option value="tomato">Tomato</option>
+                            <option value="onion">Onion</option>
+                            <option value="potato">Potato</option>
+                            <option value="cotton">Cotton</option>
+                        </select>
+                        <div id="mandi-results" style="display: flex; flex-direction: column; gap: 0.8rem; font-size: 0.9rem;">
+                            <!-- Populated from JS -->
+                            <p>Loading prices...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: AGRI TOOLS -->
+            <div id="agri-tools" class="tab-content">
+                 <div class="glass-card" style="padding: 1.5rem; margin-bottom: 2rem;">
+                    <div class="header-actions">
+                        <h2 class="widget-header" style="margin-bottom:0;">Tool Rentals & Sales</h2>
+                        <button class="btn btn-primary" onclick="openMarketModal('modal-tool')">➕ Add Tool</button>
+                    </div>
+                    <div id="tool-listings" class="listing-grid">
+                        <p style="color: var(--muted)">Loading tools...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: CATTLE & PETS -->
+            <div id="cattle-pets" class="tab-content">
+                <div class="glass-card" style="padding: 1.5rem; margin-bottom: 2rem;">
+                    <div class="header-actions">
+                        <h2 class="widget-header" style="margin-bottom:0;">Livestock Trading</h2>
+                        <button class="btn btn-primary" onclick="openMarketModal('modal-animal')">➕ Add Animal</button>
+                    </div>
+                    <div id="animal-listings" class="listing-grid">
+                        <p style="color: var(--muted)">Loading livestock...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: FF SEEDS -->
+            <div id="ff-seeds" class="tab-content">
+                 <div class="glass-card" style="padding: 1.5rem; margin-bottom: 2rem;">
+                    <h2 class="widget-header">FF Seed Store</h2>
+                    <p style="font-size: 0.9rem; color: var(--muted); margin-bottom: 1rem;">High-yield certified seeds directly from verified suppliers.</p>
+                    <div id="seed-listings" class="listing-grid">
+                        <p style="color: var(--muted)">Loading seeds...</p>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div id="modal-crop" class="modal-overlay">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeMarketModal('modal-crop')">&times;</button>
+            <h2 class="widget-header" style="margin-top:0;">➕ Post New Crop Listing</h2>
+            <form id="form-crop" style="display: flex; flex-direction: column; gap: 1rem;">
+                <input type="text" id="c-name" class="form-control" placeholder="Crop Name (e.g., Premium Wheat)" required>
+                <div style="display:flex; flex-wrap:wrap; gap:1rem;">
+                    <input type="number" id="c-qty" class="form-control" placeholder="Quantity" style="flex:1;" required>
+                    <select id="c-unit" class="form-control" style="flex:1;" required>
+                        <option value="kg">KG</option>
+                        <option value="quintal">Quintal</option>
+                        <option value="ton">Ton</option>
+                    </select>
+                    <input type="number" id="c-price" class="form-control" placeholder="Price per unit (₹)" style="flex:1;" required>
+                </div>
+                <input type="text" id="c-state" class="form-control" placeholder="State" required>
+                <input type="text" id="c-district" class="form-control" placeholder="District" required>
+                <input type="text" id="c-caller" class="form-control" placeholder="Your Name" required>
+                <input type="text" id="c-phone" class="form-control" placeholder="Phone Number" required>
+                <button type="submit" class="btn btn-primary">Publish Listing</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-tool" class="modal-overlay">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeMarketModal('modal-tool')">&times;</button>
+            <h2 class="widget-header" style="margin-top:0;">➕ Post Tool Listing</h2>
+            <form id="form-tool" style="display: flex; flex-direction: column; gap: 1rem;">
+                <input type="text" id="t-name" class="form-control" placeholder="Tool/Machine Name (e.g., Mahindra Tractor)" required>
+                <div style="display:flex; flex-wrap:wrap; gap:1rem;">
+                    <input type="number" id="t-rent" class="form-control" placeholder="Rent / Day (₹)" style="flex:1;" value="0">
+                    <input type="number" id="t-sale" class="form-control" placeholder="Sale Price (₹)" style="flex:1;" value="0">
+                </div>
+                <select id="t-cat" class="form-control" required>
+                    <option value="Harvesting">Harvesting</option>
+                    <option value="Tractors">Tractors</option>
+                    <option value="Irrigation">Irrigation</option>
+                    <option value="Hand Tools">Hand Tools</option>
+                </select>
+                <input type="text" id="t-state" class="form-control" placeholder="State" required>
+                <input type="text" id="t-district" class="form-control" placeholder="District" required>
+                <input type="text" id="t-caller" class="form-control" placeholder="Your Name" required>
+                <input type="text" id="t-phone" class="form-control" placeholder="Phone Number" required>
+                <button type="submit" class="btn btn-primary">Publish Tool</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-animal" class="modal-overlay">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeMarketModal('modal-animal')">&times;</button>
+            <h2 class="widget-header" style="margin-top:0;">➕ Post Animal Listing</h2>
+            <form id="form-animal" style="display: flex; flex-direction: column; gap: 1rem;">
+                <select id="a-type" class="form-control" required>
+                    <option value="Cow">Cow</option>
+                    <option value="Buffalo">Buffalo</option>
+                    <option value="Goat">Goat</option>
+                    <option value="Sheep">Sheep</option>
+                    <option value="Poultry">Poultry</option>
+                </select>
+                <input type="text" id="a-breed" class="form-control" placeholder="Breed (e.g., Murrah)" required>
+                <input type="text" id="a-age" class="form-control" placeholder="Age (e.g., 3 Years)" required>
+                <input type="number" id="a-price" class="form-control" placeholder="Price (₹)" required>
+                <input type="text" id="a-state" class="form-control" placeholder="State" required>
+                <input type="text" id="a-district" class="form-control" placeholder="District" required>
+                <input type="text" id="a-caller" class="form-control" placeholder="Your Name" required>
+                <input type="text" id="a-phone" class="form-control" placeholder="Phone Number" required>
+                <button type="submit" class="btn btn-primary">Publish Livestock</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openMarketModal(id) {
+            document.getElementById(id).classList.add('active');
+        }
+        function closeMarketModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+    </script>
+
+    <!-- Scripts -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/market-data.js"></script>
+    <script src="/js/marketplace.js"></script>
+    <script src="/js/chat-bot.js"></script>
+    <script src="/js/utils.js"></script>
+    <script src="/js/i18n.js"></script>
+    <script>lucide.createIcons();</script>
+</body>
+</html>
