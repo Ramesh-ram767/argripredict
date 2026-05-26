@@ -39,14 +39,15 @@ def initialize_earth_engine():
             print("[OK] Earth Engine initialized successfully with Service Account key.")
             return
 
-        # Fallback to local project initialization
+        # Fallback to local project initialization if no JSON is provided
+        print("[i] GEE_CREDENTIALS_JSON not found. Attempting default ADC initialization...")
         ee.Initialize(project='agri-ndvi-project-492408')
-        print("[OK] Earth Engine initialized successfully with project.")
+        print("[OK] Earth Engine initialized successfully with default credentials.")
     except Exception as e:
-        print(f"[!] EE not initialized. Attempting authentication... Error: {e}")
-        ee.Authenticate()
-        ee.Initialize(project='agri-ndvi-project-492408')
-        print("[OK] Earth Engine authenticated and initialized.")
+        error_msg = str(e)
+        print(f"[!] EE Initialization Failed: {error_msg}")
+        # Raise the actual error so the frontend can display it, instead of falling back to gcloud
+        raise RuntimeError(f"Google Earth Engine Authentication Failed: {error_msg}")
 
 
 # ─────────────────────────────────────────────
