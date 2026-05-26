@@ -28,14 +28,14 @@ def initialize_earth_engine():
         gee_creds_json = os.environ.get("GEE_CREDENTIALS_JSON")
         if gee_creds_json:
             print("[i] Found GEE_CREDENTIALS_JSON in environment. Authenticating via Service Account...")
-            import tempfile
-            with tempfile.NamedTemporaryFile(mode='w', delete=False, suffix='.json') as temp_key_file:
-                temp_key_file.write(gee_creds_json)
-                temp_key_path = temp_key_file.name
+            import json
+            from google.oauth2 import service_account
             
-            credentials = ee.ServiceAccountCredentials("", temp_key_path)
-            ee.Initialize(credentials, project='agri-ndvi-project-492408')
-            os.remove(temp_key_path)
+            creds_dict = json.loads(gee_creds_json)
+            credentials = service_account.Credentials.from_service_account_info(creds_dict)
+            scoped_credentials = credentials.with_scopes(['https://www.googleapis.com/auth/earthengine', 'https://www.googleapis.com/auth/cloud-platform'])
+            
+            ee.Initialize(scoped_credentials, project='agri-ndvi-project-492408')
             print("[OK] Earth Engine initialized successfully with Service Account key.")
             return
 
