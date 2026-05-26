@@ -571,6 +571,33 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
   });
 
   // Weather routes
+  app.get("/api/weather/current", async (req, res) => {
+    try {
+      const { lat, lon } = req.query;
+      if (!lat || !lon) {
+        return res.status(400).json({ message: "Missing lat or lon parameters" });
+      }
+      
+      const apiKey = process.env.WEATHER_API_KEY;
+      if (!apiKey) {
+        return res.status(500).json({ message: "Weather API key not configured on server" });
+      }
+
+      const url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric`;
+      const response = await fetch(url);
+      const data = await response.json();
+      
+      if (!response.ok) {
+        return res.status(response.status).json(data);
+      }
+      
+      res.json(data);
+    } catch (error) {
+      console.error("Error fetching proxy weather:", error);
+      res.status(500).json({ message: "Failed to fetch weather data from proxy" });
+    }
+  });
+
   app.get("/api/weather/:district", async (req, res) => {
     try {
       const { district } = req.params;
@@ -1613,12 +1640,20 @@ Please contact them via the app. If sold, update your "My Posts" status!`;
       const crop = req.query.crop as string;
       if (!crop) return res.status(400).json({ error: "Crop query param required" });
 
-      const KEYS_FILE = path.join(process.cwd(), 'api-keys.json');
-      const data = await fs.readFile(KEYS_FILE, 'utf-8');
-      const keys = JSON.parse(data);
+      let govApiKey = process.env.GOV_API_KEY;
+      if (!govApiKey) {
+          try {
+              const KEYS_FILE = path.join(process.cwd(), 'api-keys.json');
+              const data = await fs.readFile(KEYS_FILE, 'utf-8');
+              const keys = JSON.parse(data);
+              govApiKey = keys.govApi;
+          } catch (e) {
+              // Ignore file read error, fall through to missing key error
+          }
+      }
 
-      if (!keys.govApi || keys.govApi.length < 5) {
-        return res.status(400).json({ error: "Gov API key missing in config." });
+      if (!govApiKey || govApiKey.length < 5) {
+        return res.status(400).json({ error: "Gov API key missing in config or environment variables." });
       }
 
       const datasetId = '9ef84268-d588-465a-a308-a864a43d0070';
@@ -1637,7 +1672,7 @@ Please contact them via the app. If sold, update your "My Posts" status!`;
       };
 
       const exactCropName = agmarknetMap[crop.toLowerCase()] || null;
-      let govUrl = `https://api.data.gov.in/resource/${datasetId}?api-key=${keys.govApi}&format=json`;
+      let govUrl = `https://api.data.gov.in/resource/${datasetId}?api-key=${govApiKey}&format=json`;
       if (exactCropName) {
           govUrl += `&limit=20&filters[commodity]=${encodeURIComponent(exactCropName)}`;
       } else {

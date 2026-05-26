@@ -282,14 +282,10 @@ async function loadDashboardWeather() {
             const lon = position.coords.longitude;
 
             try {
-                const keyRes = await fetch('/api/settings/keys');
-                const keys = await keyRes.json();
+                const wRes = await fetch(`/api/weather/current?lat=${lat}&lon=${lon}`);
+                const wData = await wRes.json();
 
-                if (keys.weather) {
-                    const wRes = await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${keys.weather}&units=metric`);
-                    const wData = await wRes.json();
-
-                    if (wData.main && wData.weather) {
+                if (wData.main && wData.weather) {
                         // Update Header location
                         document.getElementById('anim-location').innerText = `📍 ${wData.name || "Local"}, ${wData.sys.country || ""}`;
 
@@ -324,7 +320,6 @@ async function loadDashboardWeather() {
                         if (rEl) window.animateCountUp(rEl, rainProb, 1500, '%');
                         if (wEl) window.animateCountUp(wEl, windSpeed, 1500, ' <small style="font-size:0.5em">km/h</small>');
                     }
-                }
             } catch (e) {
                 console.error("Dashboard weather fetch error", e);
             }

@@ -19,13 +19,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function fetchLiveWeather() {
         try {
-            const keyRes = await fetch('/api/settings/keys');
-            const keys = await keyRes.json();
-            if (keys.weather && navigator.geolocation) {
+            if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(async (pos) => {
                     const lat = pos.coords.latitude;
                     const lon = pos.coords.longitude;
-                    const wRes = await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${keys.weather}&units=metric`);
+                    const wRes = await fetch(`/api/weather/current?lat=${lat}&lon=${lon}`);
                     const wData = await wRes.json();
                     if (wData.main && wData.weather) {
                         liveWeatherContext = `LIVE WEATHER REPORT for ${wData.name}:
@@ -37,7 +35,6 @@ document.addEventListener('DOMContentLoaded', () => {
                         console.log("Live weather fetched for assistant:", liveWeatherContext);
                     }
                 }, err => console.warn("Geolocation denied for weather", err));
-            }
         } catch (e) { console.warn("Failed to fetch live weather", e); }
     }
     fetchLiveWeather();

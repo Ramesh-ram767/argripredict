@@ -269,19 +269,15 @@ document.addEventListener('DOMContentLoaded', () => {
             userLocation = { lat: pos.coords.latitude, lon: pos.coords.longitude };
             
             try {
-                const keyRes = await fetch('/api/settings/keys');
-                const keys = await keyRes.json();
-                if (keys.weather) {
-                    const wRes = await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${userLocation.lat}&lon=${userLocation.lon}&appid=${keys.weather}&units=metric`);
-                    const wData = await wRes.json();
-                    if (wData.main && wData.weather) {
+                const wRes = await fetch(`/api/weather/current?lat=${userLocation.lat}&lon=${userLocation.lon}`);
+                const wData = await wRes.json();
+                if (wData.main && wData.weather) {
                         const banner = document.getElementById('weather-banner');
                         document.getElementById('loc-name').innerText = wData.name || "Unknown";
                         document.getElementById('loc-temp').innerText = `🌡️ ${Math.round(wData.main.temp)}°C`;
                         document.getElementById('loc-desc').innerText = `🌤️ ${wData.weather[0].main}`;
                         banner.style.display = 'flex';
                     }
-                }
             } catch (e) { console.warn("Failed to fetch weather for UI", e); }
             
         }, err => console.warn("Geolocation warning:", err));
