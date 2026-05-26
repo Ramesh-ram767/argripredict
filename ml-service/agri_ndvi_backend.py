@@ -35,8 +35,11 @@ def initialize_earth_engine():
             credentials = service_account.Credentials.from_service_account_info(creds_dict)
             scoped_credentials = credentials.with_scopes(['https://www.googleapis.com/auth/earthengine', 'https://www.googleapis.com/auth/cloud-platform'])
             
-            ee.Initialize(scoped_credentials, project='agri-ndvi-project-492408')
-            print("[OK] Earth Engine initialized successfully with Service Account key.")
+            # Extract project_id directly from the JSON to make it universally compatible
+            project_id = creds_dict.get('project_id', 'agri-ndvi-project-492408')
+            
+            ee.Initialize(scoped_credentials, project=project_id)
+            print(f"[OK] Earth Engine initialized successfully with Service Account key for project: {project_id}.")
             return
 
         # Fallback to local project initialization if no JSON is provided
