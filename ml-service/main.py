@@ -255,8 +255,10 @@ def api_predict_yield():
         from catboost import CatBoostRegressor
         import pandas as pd
         input_data = request.get_json(silent=True) or {}
+        import os
         model = CatBoostRegressor()
-        model.load_model('yield_catboost_model.cbm')
+        model_path = os.path.join(os.path.dirname(__file__), 'yield_catboost_model.cbm')
+        model.load_model(model_path)
         df = pd.DataFrame([input_data])
         prediction = model.predict(df)[0]
         return jsonify({"predictedYield": round(prediction, 2), "confidence": 0.85})
@@ -270,12 +272,14 @@ def api_predict_fertilizer():
         import xgboost as xgb
         import joblib
         input_data = request.get_json(silent=True) or {}
+        import os
         model = xgb.XGBClassifier()
-        model.load_model('fertilizer_xgb_model.json')
+        model_path = os.path.join(os.path.dirname(__file__), 'fertilizer_xgb_model.json')
+        model.load_model(model_path)
         
-        le_soil = joblib.load('le_soil.pkl')
-        le_crop = joblib.load('le_crop.pkl')
-        le_fert = joblib.load('le_fert.pkl')
+        le_soil = joblib.load(os.path.join(os.path.dirname(__file__), 'le_soil.pkl'))
+        le_crop = joblib.load(os.path.join(os.path.dirname(__file__), 'le_crop.pkl'))
+        le_fert = joblib.load(os.path.join(os.path.dirname(__file__), 'le_fert.pkl'))
         
         df = pd.DataFrame([input_data])
         df.columns = df.columns.str.strip()

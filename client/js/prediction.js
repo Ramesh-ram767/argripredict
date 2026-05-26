@@ -110,11 +110,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Expose to window so we can trigger from the event listener down below
     window.loadPredictionHistory = loadPredictionHistory;
 
-    // Check for API key
-    const apiKey = localStorage.getItem('agripredict_openai_key');
-    if (!apiKey) {
-        apiKeyWarning.style.display = 'block';
-    }
+    // API Key warning is now obsolete, backend manages keys via Env Variables
 
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -173,7 +169,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const fertRes = await fetch('/api/predict-fertilizer', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', 'x-user-id': 'local-user-id' },
                 body: JSON.stringify(data)
             });
             if(fertRes.ok) {
@@ -232,18 +228,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         try {
-            // Fetch global keys
-            const keyRes = await fetch('/api/settings/keys');
-            const keys = await keyRes.json();
-            const apiKey = keys.gemini;
-
-            if (!apiKey || apiKey.length < 5) {
-                // Simulate Network Delay or LLM processing time for fallback
-                setTimeout(() => {
-                    runFallback();
-                }, 1000);
-                return;
-            }
+            // Assume backend has API keys configured via environment variables
 
             // Language specific handling
             const pageLang = localStorage.getItem('agripredict_lang') || 'en-US';
