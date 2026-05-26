@@ -720,7 +720,7 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
   // Chat routes
   app.post("/api/chat", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
+      const userId = req.headers['x-user-id'] || req.user?.claims?.sub || "local-user-id";
       const { question, language = "en", image, location } = req.body;
 
       let answer = null;
@@ -1263,7 +1263,7 @@ Modal Price: ₹{Value}
 
   app.get("/api/chats", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
+      const userId = req.headers['x-user-id'] || req.user?.claims?.sub || "local-user-id";
       const chats = await storage.getChatsByUserId(userId);
       res.json(chats);
     } catch (error) {
