@@ -11,13 +11,24 @@ export function setupAuth(app: any) {
   });
 }
 
-// Simple middleware to check if user is authenticated via Replit Identity
+// Simple middleware to check if user is authenticated
 export function isAuthenticated(req: Request & { isAuthenticated?: () => boolean }, res: Response, next: NextFunction) {
+  // Check for Replit injected auth (if still on Replit)
   if (req.isAuthenticated && req.isAuthenticated()) {
     return next();
   }
   
-  // For local development
+  // Check for MVP LocalStorage auth header (x-user-id)
+  if (req.headers['x-user-id']) {
+      return next();
+  }
+
+  // Check for Firebase Authorization header
+  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
+      return next();
+  }
+  
+  // For local development fallback
   if (process.env.NODE_ENV !== "production" || req.headers['x-local-dev-user']) {
       return next();
   }
