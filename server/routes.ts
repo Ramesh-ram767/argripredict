@@ -367,10 +367,14 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
     }
   });
 
-  app.get("/api/ml/weather-timeseries/mock", async (req, res) => {
+  app.post("/api/ml/weather-timeseries/mock", async (req, res) => {
     try {
       const ML_URL = process.env.ML_SERVICE_URL || "http://127.0.0.1:5001";
-      const mlRes = await fetch(`${ML_URL}/weather-timeseries/mock`);
+      const mlRes = await fetch(`${ML_URL}/weather-timeseries/mock`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(req.body)
+      });
       res.status(mlRes.status).json(await mlRes.json());
     } catch(e) {
       res.status(500).json({ error: "ML Service unreachable" });
