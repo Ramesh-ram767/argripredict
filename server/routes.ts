@@ -731,9 +731,15 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
 
       // Try Gemini API dynamically first
       try {
-        const KEYS_FILE = path.join(process.cwd(), 'api-keys.json');
-        const data = await fs.readFile(KEYS_FILE, 'utf-8');
-        const keys = JSON.parse(data);
+        let keys = { gemini: process.env.GEMINI_API_KEY || "" };
+        try {
+          const KEYS_FILE = path.join(process.cwd(), 'api-keys.json');
+          const data = await fs.readFile(KEYS_FILE, 'utf-8');
+          const parsedKeys = JSON.parse(data);
+          if (!keys.gemini && parsedKeys.gemini) keys.gemini = parsedKeys.gemini;
+        } catch (e) {
+          // Ignore file read error in production
+        }
 
         let weatherContext = "";
         let weatherFetchFailed = false;
