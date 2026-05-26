@@ -35,6 +35,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         console.log("Live weather fetched for assistant:", liveWeatherContext);
                     }
                 }, err => console.warn("Geolocation denied for weather", err));
+            }
         } catch (e) { console.warn("Failed to fetch live weather", e); }
     }
     fetchLiveWeather();
