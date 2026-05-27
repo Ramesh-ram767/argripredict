@@ -17,6 +17,3 @@ __pycache__/
 *.pyd
 venv/
 env/
-*.cbm
-*.pkl
-fertilizer_xgb_model.json

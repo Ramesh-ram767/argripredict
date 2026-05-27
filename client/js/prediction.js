@@ -225,6 +225,59 @@ document.addEventListener('DOMContentLoaded', () => {
             // Show Consultation Section
             document.getElementById('consultation-section').style.display = 'block';
             initConsultation();
+            
+            saveToDB(finalYield, finalConf);
+        }
+        
+        async function saveToDB(finalPredictedYield, finalConfidence) {
+            try {
+                const userStr = localStorage.getItem('agri_current_user');
+                const userId = userStr ? JSON.parse(userStr).id : 'local-user-id';
+
+                await fetch('/api/predictions', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'x-user-id': userId
+                    },
+                    body: JSON.stringify({
+                        cropType: data.cropType,
+                        moisture: null,
+                        temp: data.temperature,
+                        ph: null,
+                        rainfall: data.rainfall,
+                        predictedYield: parseFloat(finalPredictedYield),
+                        confidence: parseFloat(finalConfidence),
+                        factors: { 
+                            nitrogen: data.nitrogen, 
+                            phosphorus: data.phosphorus,
+                            fertilizer: optimalFertilizer || "Unknown",
+                            soil: data.soilType
+                        }
+                    })
+                });
+                
+                // If prediction is Highly Productive (> 3.0 yield), log to Healthy Crop DB for Dynamic Analytics!
+                if (parseFloat(finalPredictedYield) >= 3.0) {
+                    await fetch('/api/healthy-crop-log', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
+                        body: JSON.stringify({
+                            cropType: data.cropType,
+                            yieldAmount: parseFloat(finalPredictedYield),
+                            latitude: typeof liveWeatherContext !== 'undefined' && liveWeatherContext ? 16.5 : null,
+                            longitude: typeof liveWeatherContext !== 'undefined' && liveWeatherContext ? 80.6 : null
+                        })
+                    }).catch(e => console.warn("Healthy log non-fatal err", e));
+                }
+                
+                // Refresh the prediction history Feed directly
+                if (typeof loadPredictionHistory === 'function') {
+                    loadPredictionHistory();
+                }
+            } catch(e) {
+                console.warn("Error saving to history", e);
+            }
         }
 
         try {
@@ -255,18 +308,13 @@ Return ONLY a valid JSON object with EXACTLY these keys:
 "spokenReport" (A 2-3 sentence conversational summary of the prediction and recommendations, explicitly written in ${targetLang} language. This will be read aloud to the farmer via TTS. ${optimalFertilizer ? `Must mention the ${optimalFertilizer} fertilizer.` : ''}).
 Do not include \`\`\`json blocks or any other markdown/text.`;
 
-            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+            const response = await fetch('/api/generate-yield-report', {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json'
+                    'Content-Type': 'application/json',
+                    'x-user-id': 'local-user-id'
                 },
-                body: JSON.stringify({
-                    contents: [{ parts: [{ text: prompt }] }],
-                    generationConfig: {
-                        temperature: 0.2,
-                        topP: 0.8
-                    }
-                })
+                body: JSON.stringify({ prompt: prompt })
             });
 
             const result = await response.json();
@@ -311,60 +359,7 @@ Do not include \`\`\`json blocks or any other markdown/text.`;
             currentReportText = aiData.spokenReport || `AI Analysis complete. Predicted yield for ${data.cropType} is ${finalPredictedYield} tons per hectare. ${aiData.importanceOfYield}`;
             
             // [NEW] Save directly to DB to explicitly maintain 5-item user history
-            try {
-                const userStr = localStorage.getItem('agri_current_user');
-                const userId = userStr ? JSON.parse(userStr).id : 'local-user-id';
-
-                await fetch('/api/predict', {
-                    method: 'POST',
-                    headers: { 
-                        'Content-Type': 'application/json',
-                        'x-user-id': userId
-                    },
-                    body: JSON.stringify({
-                        cropType: data.cropType,
-                        moisture: null,
-                        temp: data.temperature,
-                        ph: null,
-                        rainfall: data.rainfall,
-                        predictedYield: parseFloat(finalPredictedYield),
-                        confidence: parseFloat(finalConfidence),
-                        factors: { 
-                            nitrogen: data.nitrogen, 
-                            phosphorus: data.phosphorus,
-                            fertilizer: optimalFertilizer || "Unknown",
-                            soil: data.soilType
-                        }
-                    })
-                });
-                
-                // [NEW] If prediction is Highly Productive (> 3.0 yield), log to Healthy Crop DB for Dynamic Analytics!
-                if (parseFloat(finalPredictedYield) >= 3.0) {
-                    await fetch('/api/healthy-crop-log', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
-                        body: JSON.stringify({
-                            cropType: data.cropType,
-                            soilType: data.soilType,
-                            temperature: data.temperature,
-                            humidity: 60, // Fallback since not on form
-                            moisture: data.rainfall,
-                            nitrogen: data.nitrogen,
-                            phosphorus: data.phosphorus,
-                            potassium: 40, // Fallback since not on form
-                            fertilizerUsed: optimalFertilizer || "Unknown",
-                            yieldScore: parseFloat(finalPredictedYield)
-                        })
-                    });
-                }
-                
-                // Refresh the prediction history Feed directly
-                if (typeof loadPredictionHistory === 'function') {
-                    loadPredictionHistory();
-                }
-            } catch (err) {
-                console.warn("Failed to save prediction to tracking DB:", err);
-            }
+            saveToDB(finalPredictedYield, finalConfidence);
 
             // [NEW] Show Consultation Section
             document.getElementById('consultation-section').style.display = 'block';
