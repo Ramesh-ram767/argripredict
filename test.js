@@ -1,0 +1,1 @@
+const datasetId = "9ef84268-d588-465a-a308-a864a43d0070"; const key = "579b464db66ec23bdd000001108728adbc744c2d5dd507e2cc344a7e"; const url = `https://api.data.gov.in/resource/${datasetId}?api-key=${key}&format=json&limit=2`; fetch(url).then(res => res.text()).then(t => console.log(t.substring(0, 500) + "... (truncated)")).catch(console.error);
