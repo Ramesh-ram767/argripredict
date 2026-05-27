@@ -234,7 +234,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const userStr = localStorage.getItem('agri_current_user');
                 const userId = userStr ? JSON.parse(userStr).id : 'local-user-id';
 
-                await fetch('/api/predictions', {
+                await fetch('/api/predict', {
                     method: 'POST',
                     headers: { 
                         'Content-Type': 'application/json',
@@ -498,19 +498,6 @@ Do not include \`\`\`json blocks or any other markdown/text.`;
         appendMessage(chatWindow, 'bot', '...', typingId);
 
         try {
-             // Fetch global keys
-            const keyRes = await fetch('/api/settings/keys');
-            const keys = await keyRes.json();
-            const apiKey = keys.gemini;
-
-            if (!apiKey) {
-                setTimeout(() => {
-                    document.getElementById(typingId).innerText = "I understand. Based on what you said, I recommend starting with basic neem spray for the pests. It's cost-effective and organic.";
-                    chatWindow.scrollTo(0, chatWindow.scrollHeight);
-                }, 1000);
-                return;
-            }
-
             // Apply the 8 Personas dynamically to consultation too
             const profLang = localStorage.getItem('agripredict_lang') || 'en-US';
             const langMap = { 'hi': 'Hindi', 'or': 'Odia', 'te': 'Telugu', 'en': 'English' };
@@ -552,13 +539,10 @@ Act according to these advanced rules. Provide an actionable, encouraging respon
 
             while (currentRetry < maxRetries) {
                 document.getElementById(typingId).innerText = currentRetry > 0 ? "Network is busy, retrying consultation..." : "...";
-                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+                const response = await fetch('/api/consultation-chat', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        contents: [{ parts: parts }],
-                        generationConfig: { temperature: 0.2, topP: 0.8 }
-                    })
+                    body: JSON.stringify({ parts: parts })
                 });
 
                 result = await response.json();
