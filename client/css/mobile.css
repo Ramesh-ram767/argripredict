@@ -1,0 +1,398 @@
+/* ==========================================================================
+   Mobile Native App Layout Override (for screens <= 768px)
+   ========================================================================== */
+
+.mobile-app-layout {
+    display: none;
+}
+.mobile-bottom-nav {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    /* Hide desktop layout */
+    .sidebar, .main-content {
+        display: none !important;
+    }
+    
+    /* Ensure body is setup for native app feel */
+    body {
+        background-color: #F8F9FA !important;
+        color: #1A1A1A;
+        font-family: var(--font-sans, sans-serif);
+        margin: 0;
+        padding: 0;
+        overflow-x: hidden;
+        -webkit-tap-highlight-color: transparent;
+    }
+    
+    .app-container {
+        display: block !important;
+        background: #F8F9FA !important;
+        min-height: 100dvh;
+        width: 100%;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .mobile-app-layout {
+        display: block;
+        padding: 16px;
+        max-width: 600px;
+        margin: 0 auto;
+        padding-top: env(safe-area-inset-top, 16px);
+    }
+    
+    /* Top Profile Bar */
+    .mobile-topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 24px;
+    }
+    
+    .mobile-profile {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    
+    .mobile-avatar {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background-color: #FFC107;
+        color: #000;
+        font-weight: 600;
+        font-size: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .mobile-profile-info {
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .mobile-name {
+        font-weight: 700;
+        font-size: 18px;
+        color: #0B4A3F;
+    }
+    
+    .mobile-id {
+        font-size: 13px;
+        color: #666;
+    }
+    
+    .mobile-bell {
+        position: relative;
+        color: #333;
+    }
+    
+    .mobile-bell svg {
+        width: 24px;
+        height: 24px;
+    }
+    
+    .bell-badge {
+        position: absolute;
+        top: 0;
+        right: 0;
+        background: #EF4444;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        border: 2px solid #F8F9FA;
+    }
+
+    /* Farm Details Card */
+    .mobile-farm-card {
+        background: #FFFFFF;
+        border-radius: 20px;
+        padding: 20px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+        margin-bottom: 24px;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .mf-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+    }
+    
+    .mf-title {
+        font-weight: 700;
+        font-size: 20px;
+        color: #0B4A3F;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .mf-subtitle {
+        font-size: 12px;
+        font-weight: 500;
+        color: #666;
+    }
+    
+    .mf-arrow {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        border: 1px solid #0B4A3F;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #0B4A3F;
+        text-decoration: none;
+    }
+    .mf-arrow svg {
+        width: 18px; height: 18px;
+    }
+    
+    .mf-area {
+        font-size: 14px;
+        color: #555;
+        margin-bottom: 16px;
+    }
+    
+    .mf-bottom {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        border-top: 1px solid #EEEEEE;
+        padding-top: 16px;
+    }
+    
+    .mf-stats {
+        font-size: 15px;
+        color: #0B4A3F;
+    }
+    
+    .mf-stats strong {
+        font-size: 18px;
+    }
+    
+    .mf-map-graphic {
+        background: linear-gradient(135deg, #A3E635, #4ADE80);
+        width: 60px;
+        height: 40px;
+        border-radius: 8px;
+        position: relative;
+    }
+    
+    .mf-map-graphic::before {
+        content: '';
+        position: absolute;
+        top: 0; right: 0;
+        width: 20px; height: 20px;
+        background: #84CC16;
+        border-radius: 0 8px 0 8px;
+    }
+    
+    .mf-pin {
+        position: absolute;
+        top: -12px;
+        right: -8px;
+        color: #EF4444;
+        fill: #EF4444;
+        width: 24px; height: 24px;
+        background: white;
+        border-radius: 50%;
+        padding: 2px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+    
+    /* Ask AI Banner */
+    .mobile-ai-banner {
+        background: linear-gradient(135deg, #BEE3DB, #E8F6F3);
+        border-radius: 20px;
+        padding: 24px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 24px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+    }
+    
+    .ai-banner-content {
+        flex: 1;
+    }
+    
+    .ai-banner-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 4px;
+    }
+    
+    .ai-banner-subtitle {
+        font-size: 20px;
+        font-weight: 700;
+        color: #00897B;
+        margin-bottom: 16px;
+    }
+    
+    .btn-ask-ai {
+        background: #00897B;
+        color: white;
+        text-decoration: none;
+        padding: 10px 16px;
+        border-radius: 20px;
+        font-size: 14px;
+        font-weight: 600;
+        display: inline-block;
+        box-shadow: 0 4px 10px rgba(0, 137, 123, 0.3);
+    }
+    
+    .ai-banner-img {
+        width: 90px;
+        height: 90px;
+        border-radius: 50%;
+        border: 4px solid #A3E635;
+        overflow: hidden;
+        margin-left: 12px;
+    }
+    
+    .ai-banner-img img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    /* Services Grid */
+    .mobile-services {
+        margin-bottom: 24px;
+    }
+    
+    .services-header {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        margin-bottom: 20px;
+    }
+    
+    .services-line {
+        height: 2px;
+        flex: 1;
+        background: #00897B;
+        opacity: 0.3;
+    }
+    
+    .services-header h2 {
+        font-size: 20px;
+        font-weight: 600;
+        color: #00897B;
+        margin: 0;
+    }
+    
+    .services-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+    }
+    
+    .service-item {
+        background: #FFFFFF;
+        border-radius: 16px;
+        padding: 16px 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        text-decoration: none;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+        transition: transform 0.2s;
+    }
+    
+    .service-item:active {
+        transform: scale(0.95);
+    }
+    
+    .service-icon {
+        width: 48px;
+        height: 48px;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .service-icon img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+    
+    .service-name {
+        font-size: 11px;
+        color: #333;
+        font-weight: 500;
+        line-height: 1.2;
+    }
+
+    /* Bottom Nav Bar */
+    .mobile-bottom-nav {
+        display: flex;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: #FFFFFF;
+        padding: 12px 24px;
+        padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+        justify-content: space-around;
+        align-items: center;
+        box-shadow: 0 -4px 20px rgba(0,0,0,0.05);
+        z-index: 1000;
+    }
+    
+    .bottom-nav-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-decoration: none;
+        color: #999;
+        gap: 4px;
+        min-width: 64px;
+    }
+    
+    .bottom-nav-item.active {
+        color: #00897B;
+    }
+    
+    .bottom-nav-item svg {
+        width: 24px;
+        height: 24px;
+    }
+    
+    .bottom-nav-item span {
+        font-size: 11px;
+        font-weight: 600;
+    }
+    
+    .avatar-icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        overflow: hidden;
+        border: 2px solid #999;
+    }
+    
+    .bottom-nav-item.active .avatar-icon {
+        border-color: #00897B;
+    }
+    
+    .avatar-icon img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}

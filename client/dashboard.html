@@ -6,6 +6,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard — AgriPredict</title>
+    <!-- PWA & Mobile App Meta Tags -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#00897B">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/images/logo.png">
+
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/weather.css">
     <script src="/js/auth-guard.js"></script>
@@ -135,6 +143,119 @@
         </aside>
 
         <script src="/js/navigation.js"></script>
+
+        <!-- Mobile App Layout (Hidden on Desktop) -->
+        <div class="mobile-app-layout">
+            <!-- Top Profile Bar -->
+            <div class="mobile-topbar">
+                <div class="mobile-profile">
+                    <div class="mobile-avatar">M</div>
+                    <div class="mobile-profile-info">
+                        <div class="mobile-name" id="mobile-name">Loading...</div>
+                        <div class="mobile-id">Farmer ID : -</div>
+                    </div>
+                </div>
+                <div class="mobile-bell">
+                    <i data-lucide="bell"></i>
+                    <span class="bell-badge">1</span>
+                </div>
+            </div>
+
+            <!-- Farm Details Card -->
+            <div class="mobile-farm-card">
+                <div class="mf-header">
+                    <div class="mf-title">Farm Details <span class="mf-subtitle">(Villages Count 0)</span></div>
+                    <a href="/profile.html" class="mf-arrow"><i data-lucide="arrow-up-right"></i></a>
+                </div>
+                <div class="mf-area">Plot Area : Acres</div>
+                <div class="mf-bottom">
+                    <div class="mf-stats">Total Farms : <strong>0</strong> &nbsp; Total Crops : <strong>0</strong></div>
+                    <div class="mf-map-graphic">
+                        <i data-lucide="map-pin" class="mf-pin"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ask AI Banner -->
+            <div class="mobile-ai-banner">
+                <div class="ai-banner-content">
+                    <div class="ai-banner-title">Ask anything</div>
+                    <div class="ai-banner-subtitle">Get better advice</div>
+                    <a href="#" onclick="document.getElementById('chatbot-toggle').click(); return false;" class="btn-ask-ai">Ask AI Agronomist</a>
+                </div>
+                <div class="ai-banner-img">
+                    <img src="https://images.unsplash.com/photo-1595844730298-b960fad973d4?w=150&q=80" alt="Farmer">
+                </div>
+            </div>
+
+            <!-- Services Grid -->
+            <div class="mobile-services">
+                <div class="services-header">
+                    <div class="services-line"></div>
+                    <h2>Services</h2>
+                    <div class="services-line"></div>
+                </div>
+                
+                <div class="services-grid">
+                    <a href="/prediction.html" class="service-item">
+                        <div class="service-icon"><img src="https://cdn-icons-png.flaticon.com/128/2917/2917995.png" alt="Crop"></div>
+                        <div class="service-name">Crop<br>Planning</div>
+                    </a>
+                    <a href="/insurance.html" class="service-item">
+                        <div class="service-icon"><img src="https://cdn-icons-png.flaticon.com/128/2830/2830305.png" alt="Gov"></div>
+                        <div class="service-name">Schemes &<br>Gov Benefits</div>
+                    </a>
+                    <a href="/agri_map.html" class="service-item">
+                        <div class="service-icon"><img src="https://cdn-icons-png.flaticon.com/128/3004/3004123.png" alt="Pest"></div>
+                        <div class="service-name">Pest and Disease<br>Forewarning</div>
+                    </a>
+                    <a href="/agri_map.html" class="service-item">
+                        <div class="service-icon"><img src="https://cdn-icons-png.flaticon.com/128/3004/3004164.png" alt="Detect"></div>
+                        <div class="service-name">Pest & Disease<br>Detection</div>
+                    </a>
+                    <a href="/marketplace.html" class="service-item">
+                        <div class="service-icon"><img src="https://cdn-icons-png.flaticon.com/128/2087/2087195.png" alt="Machine"></div>
+                        <div class="service-name">Farm Machinery<br>Booking</div>
+                    </a>
+                    <a href="/soil-testing.html" class="service-item">
+                        <div class="service-icon"><img src="https://cdn-icons-png.flaticon.com/128/2275/2275107.png" alt="Soil"></div>
+                        <div class="service-name">Soil Health<br>Information</div>
+                    </a>
+                    <a href="/prediction.html" class="service-item">
+                        <div class="service-icon"><img src="https://cdn-icons-png.flaticon.com/128/3004/3004183.png" alt="Urea"></div>
+                        <div class="service-name">Urea Recommendation<br>& Purchase Details</div>
+                    </a>
+                    <a href="/analytics.html" class="service-item">
+                        <div class="service-icon"><img src="https://cdn-icons-png.flaticon.com/128/2722/2722129.png" alt="Price"></div>
+                        <div class="service-name">Market<br>Prices</div>
+                    </a>
+                    <a href="/dashboard.html#contact" class="service-item">
+                        <div class="service-icon"><img src="https://cdn-icons-png.flaticon.com/128/3095/3095183.png" alt="Contact"></div>
+                        <div class="service-name">Key<br>Contacts</div>
+                    </a>
+                </div>
+            </div>
+            
+            <div style="height: 100px;"></div> <!-- Spacer for bottom nav -->
+        </div>
+
+        <!-- Mobile Bottom Nav (Hidden on Desktop) -->
+        <nav class="mobile-bottom-nav">
+            <a href="/dashboard.html" class="bottom-nav-item active">
+                <i data-lucide="home"></i>
+                <span>Home</span>
+            </a>
+            <a href="#services" class="bottom-nav-item" onclick="window.scrollTo({top: 400, behavior: 'smooth'}); return false;">
+                <i data-lucide="grid"></i>
+                <span>Services</span>
+            </a>
+            <a href="#" onclick="document.getElementById('chatbot-toggle').click(); return false;" class="bottom-nav-item">
+                <div class="avatar-icon">
+                    <img src="https://images.unsplash.com/photo-1595844730298-b960fad973d4?w=50&q=80" alt="AI">
+                </div>
+                <span>AI Agronomist</span>
+            </a>
+        </nav>
 
         <!-- Main Content Area -->
         <main class="main-content fade-in">
@@ -403,6 +524,17 @@
         }
     </script>
     <script type="text/javascript" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+    
+    <!-- Service Worker Registration -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js').catch(err => {
+                    console.log('ServiceWorker registration failed: ', err);
+                });
+            });
+        }
+    </script>
 </body>
 
 </html>
