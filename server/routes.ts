@@ -557,6 +557,35 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
     }
   });
 
+  app.post("/api/consultation-chat", isAuthenticated, async (req: any, res) => {
+    try {
+      const keys = { gemini: process.env.GEMINI_API_KEY || "" };
+      if (!keys.gemini) {
+        return res.status(400).json({ error: { message: "API key not configured on server" } });
+      }
+      
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${keys.gemini}`, {
+          method: 'POST',
+          headers: {
+              'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+              contents: [{ parts: req.body.parts }],
+              generationConfig: {
+                  temperature: 0.2,
+                  topP: 0.8
+              }
+          })
+      });
+
+      const result = await response.json();
+      res.status(response.status).json(result);
+    } catch (error) {
+      console.error("Consultation Chat Error:", error);
+      res.status(500).json({ error: { message: "Internal Server Error" } });
+    }
+  });
+
   // Problem routes
   app.post("/api/problems", isAuthenticated, async (req: any, res) => {
     try {
