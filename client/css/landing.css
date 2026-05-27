@@ -538,7 +538,7 @@ section { position: relative; z-index: 1; }
 .contact-row-icon { font-size: 1rem; }
 
 .contact-form { display: flex; flex-direction: column; gap: 1rem; }
-.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.form-row { display: grid; grid-template-columns: 1fr; gap: 1rem; }
 .form-group { display: flex; flex-direction: column; gap: 0.4rem; }
 .form-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(240,232,213,0.5); font-family: 'JetBrains Mono', monospace; }
 .form-input, .form-select, .form-textarea {

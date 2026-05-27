@@ -100,16 +100,36 @@ function toggleFaq(btn) {
 async function handleSubmit(btn) {
   const nameInput = document.getElementById('contact-name');
   const emailInput = document.getElementById('contact-email');
+  const roleInput = document.getElementById('contact-role');
   const phoneInput = document.getElementById('contact-phone');
   const sizeInput = document.getElementById('contact-farmsize');
   const msgInput = document.getElementById('contact-message');
 
+  const nameVal = nameInput ? nameInput.value.trim() : '';
+  const emailVal = emailInput ? emailInput.value.trim() : '';
+  const roleVal = roleInput ? roleInput.value.trim() : '';
+  const phoneVal = phoneInput ? phoneInput.value.trim() : '';
+  const sizeVal = sizeInput ? sizeInput.value.trim() : '';
+  const msgVal = msgInput ? msgInput.value.trim() : '';
+
+  if (!nameVal || !emailVal || !roleVal || !phoneVal || !sizeVal || !msgVal) {
+      btn.textContent = '⚠️ Please fill all columns with appropriate info';
+      btn.style.background = '#F59E0B';
+      btn.style.color = '#fff';
+      setTimeout(() => {
+        btn.textContent = '🌱 Send Message & Get Demo';
+        btn.style.background = '';
+        btn.style.color = '';
+      }, 3000);
+      return;
+  }
+
   const payload = {
-    name: nameInput ? nameInput.value.trim() : 'Guest',
-    email: emailInput ? emailInput.value.trim() : 'unknown@example.com',
-    phone: phoneInput ? phoneInput.value.trim() : '',
-    farmSize: sizeInput ? sizeInput.value.trim() : '',
-    message: msgInput ? msgInput.value.trim() : 'No message provided'
+    name: nameVal,
+    email: emailVal,
+    phone: phoneVal,
+    farmSize: sizeVal,
+    message: `[Role: ${roleVal}] ${msgVal}`
   };
 
   btn.textContent = 'Sending...';
@@ -130,6 +150,7 @@ async function handleSubmit(btn) {
       // Clear form
       if (nameInput) nameInput.value = '';
       if (emailInput) emailInput.value = '';
+      if (roleInput) roleInput.value = '';
       if (phoneInput) phoneInput.value = '';
       if (sizeInput) sizeInput.value = '';
       if (msgInput) msgInput.value = '';
