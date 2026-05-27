@@ -1,0 +1,3 @@
+*.cbm binary
+*.pkl binary
+*.json -text
