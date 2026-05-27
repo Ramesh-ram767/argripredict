@@ -308,11 +308,14 @@ Return ONLY a valid JSON object with EXACTLY these keys:
 "spokenReport" (A 2-3 sentence conversational summary of the prediction and recommendations, explicitly written in ${targetLang} language. This will be read aloud to the farmer via TTS. ${optimalFertilizer ? `Must mention the ${optimalFertilizer} fertilizer.` : ''}).
 Do not include \`\`\`json blocks or any other markdown/text.`;
 
+            const userStr = localStorage.getItem('agri_current_user');
+            const userId = userStr ? JSON.parse(userStr).id : 'local-user-id';
+
             const response = await fetch('/api/generate-yield-report', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'x-user-id': 'local-user-id'
+                    'x-user-id': userId
                 },
                 body: JSON.stringify({ prompt: prompt })
             });
@@ -539,9 +542,15 @@ Act according to these advanced rules. Provide an actionable, encouraging respon
 
             while (currentRetry < maxRetries) {
                 document.getElementById(typingId).innerText = currentRetry > 0 ? "Network is busy, retrying consultation..." : "...";
+                const userStr = localStorage.getItem('agri_current_user');
+                const userId = userStr ? JSON.parse(userStr).id : 'local-user-id';
+                
                 const response = await fetch('/api/consultation-chat', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'x-user-id': userId
+                    },
                     body: JSON.stringify({ parts: parts })
                 });
 
