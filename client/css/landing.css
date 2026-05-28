@@ -523,6 +523,7 @@ section { position: relative; z-index: 1; }
 .contact-wrap::before {
   content: '🌾'; font-size: 16rem; position: absolute;
   right: -3rem; bottom: -3rem; opacity: 0.04; line-height: 1;
+  pointer-events: none;
 }
 .contact-left h2 {
   font-family: 'Playfair Display', serif;
@@ -617,3 +618,12 @@ footer {
   .hamburger-btn { display: none; }
 }
 
+@media (max-width: 768px) {
+  /* Disable custom cursor and reset pointer events for mobile */
+  body, a, button, .btn-primary, .btn-ghost, .form-submit, input, select, textarea {
+    cursor: auto !important;
+  }
+  .cursor, .cursor-ring {
+    display: none !important;
+  }
+}
