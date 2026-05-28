@@ -402,9 +402,15 @@ document.addEventListener('DOMContentLoaded', () => {
             if (langSelect.value === 'or-IN') code = 'or';
             if (langSelect.value === 'te-IN') code = 'te';
 
+            const userStr = localStorage.getItem('agri_current_user');
+            const userId = userStr ? JSON.parse(userStr).id : 'local-user-id';
+
             const res = await fetch('/api/chat', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'x-local-dev-user': '1' },
+                headers: { 
+                    'Content-Type': 'application/json', 
+                    'x-user-id': userId 
+                },
                 body: JSON.stringify({ 
                     question: text, 
                     language: code,

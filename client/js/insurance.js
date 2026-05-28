@@ -72,12 +72,15 @@ const pmfby = {
         if (this.state.currentLang === 'or') chatLang = 'or';
 
         try {
+            const userStr = localStorage.getItem('agri_current_user');
+            const userId = userStr ? JSON.parse(userStr).id : 'local-user-id';
+
             // Note: Reuse chat API functionality. The prompt logic in routes.ts is already tuned for PMFBY when asking these questions
             const res = await fetch('/api/chat', {
                 method: 'POST',
                 headers: { 
                     'Content-Type': 'application/json',
-                    'x-local-dev-user': '1' // auth bypass for dev if needed
+                    'x-user-id': userId 
                 },
                 body: JSON.stringify({ 
                     question: questionScope, 
