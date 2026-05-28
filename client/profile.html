@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Profile — AgriPredict</title>
     <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/mobile-app.css">
     <script src="/js/auth-guard.js"></script>
     <style>
         /* New Profile Layout Styles */
@@ -246,6 +247,12 @@
             color: var(--primary);
             border-bottom: 3px solid var(--primary);
         }
+
+        /* Keep sidebar hidden on desktop for profile page specifically */
+        @media (min-width: 769px) {
+            .sidebar { display: none !important; }
+            .main-content { margin-left: 0 !important; width: 100% !important; }
+        }
     </style>
     <link rel="stylesheet" href="/css/flood.css">
     <link rel="stylesheet" href="/css/animations.css">
@@ -253,12 +260,43 @@
 </head>
 <body>
     <div class="app-container">
+        <aside class="sidebar">
+            <div class="logo">Agri<span>Predict</span></div>
+            <nav class="sidebar-nav">
+                <div class="sidebar-group-label">ANALYTICS</div>
+                <a href="/dashboard.html" class="active" data-page="dashboard.html"><i data-lucide="layout-dashboard"></i> Dashboard</a>
+                <a href="/drone.html" data-page="drone.html"><i data-lucide="scan-line"></i> Drone Mapping</a>
+                <a href="/dashboard.html#satellite-scan" data-page="satellite"><i data-lucide="satellite"></i> NDVI Scan</a>
+                <a href="/map.html" data-page="map.html"><i data-lucide="map"></i> GPS Tracker</a>
+                <a href="/flood.html" data-page="flood.html"><i data-lucide="waves"></i> Flood Analysis</a>
+
+                <div class="sidebar-group-label">AI TOOLS</div>
+                <a href="/spray_map.html" data-page="spray_map.html"><i data-lucide="radar"></i> Spray Planner</a>
+                <a href="/agri_map.html" data-page="agri_map.html"><i data-lucide="shield"></i> Disease Detection</a>
+                <a href="/prediction.html" data-page="prediction.html"><i data-lucide="flask-conical"></i> Yield Prediction</a>
+                <a href="/soil-testing.html" data-page="soil-testing.html"><i data-lucide="test-tube"></i> Soil Testing</a>
+
+                <div class="sidebar-group-label">SYSTEM</div>
+                <a href="/marketplace.html" data-page="marketplace.html"><i data-lucide="shopping-cart"></i> Marketplace</a>
+                <a href="/insurance.html" data-page="insurance.html"><i data-lucide="shield-check"></i> Crop Insurance</a>
+                <a href="/analytics.html" data-page="analytics.html"><i data-lucide="bar-chart-3"></i> Reports</a>
+                <a href="/profile.html" data-page="profile.html"><i data-lucide="user"></i> Profile</a>
+                
+                <div class="sidebar-spacer"></div>
+                <a href="#" onclick="logout(); return false;" style="color:var(--muted)"><i data-lucide="log-out"></i> Logout</a>
+            </nav>
+        </aside>
+
         <!-- Profile Standalone Top Navigation -->
-        <div style="position: absolute; top: 1rem; left: 2rem; z-index: 100;">
+        <div style="position: absolute; top: 1rem; left: 2rem; z-index: 100; display: flex; gap: 1rem;">
+            <button class="btn btn-secondary mobile-only" onclick="event.stopPropagation(); document.body.classList.toggle('profile-menu-active'); return false;" style="padding: 0.5rem 1rem;">
+                ☰ Profile Options
+            </button>
             <a href="/dashboard.html" style="text-decoration: none; font-weight: bold; padding: 0.5rem 1rem; background: var(--card-bg); backdrop-filter: blur(5px); border: 1px solid var(--borders); color: var(--text); border-radius: var(--radius-sm); transition: all 0.2s;">
                 &larr; Back to Dashboard
             </a>
         </div>
+
 
         <!-- Main Content Area -->
         <main class="main-content fade-in">
@@ -602,5 +640,49 @@
     <script src="/js/i18n.js"></script>
     <script src="/js/utils.js"></script>
     <script>lucide.createIcons();</script>
+
+    <!-- Mobile Bottom Navigation (Hidden on Desktop) -->
+    <nav class="mobile-bottom-nav">
+        <a href="/dashboard.html" class="mobile-nav-item">
+            <i data-lucide="home"></i>
+            Home
+        </a>
+        <a href="/prediction.html" class="mobile-nav-item">
+            <i data-lucide="flask-conical"></i>
+            AI
+        </a>
+        <a href="/drone.html" class="mobile-nav-item">
+            <i data-lucide="scan-line"></i>
+            Drone
+        </a>
+        <a href="#" class="mobile-nav-item" onclick="document.body.classList.toggle('mobile-menu-active'); return false;">
+            <i data-lucide="menu"></i>
+            Menu
+        </a>
+    </nav>
+    <script>if(window.lucide) lucide.createIcons();</script>
+
+    <script>
+        // Close menus when clicking outside
+        document.addEventListener('click', function(event) {
+            const profileSidebar = document.querySelector('.settings-sidebar');
+            const mainSidebar = document.querySelector('.sidebar');
+            const target = event.target;
+            
+            // If clicking outside profile sidebar
+            if (document.body.classList.contains('profile-menu-active')) {
+                if (profileSidebar && !profileSidebar.contains(target) && !target.closest('.mobile-only')) {
+                    document.body.classList.remove('profile-menu-active');
+                }
+            }
+            
+            // If clicking outside main sidebar (mobile menu)
+            if (document.body.classList.contains('mobile-menu-active')) {
+                if (mainSidebar && !mainSidebar.contains(target) && !target.closest('.mobile-bottom-nav')) {
+                    document.body.classList.remove('mobile-menu-active');
+                }
+            }
+        });
+    </script>
 </body>
 </html>

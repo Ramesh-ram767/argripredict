@@ -7,6 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Crop Insurance — AgriPredict</title>
     <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/mobile-app.css">
     <style>
         .widget-header {
             font-family: var(--font-display);
@@ -95,6 +96,12 @@
         <main class="main-content fade-in">
             <header class="page-header">
                 <h1>Crop Insurance (PMFBY)</h1>
+                    <!-- Desktop Menu Button -->
+                    <button class="btn btn-secondary desktop-menu-btn" onclick="document.body.classList.toggle('desktop-menu-active'); return false;" style="display: flex; align-items: center; gap: 8px;">
+                        <i data-lucide="menu"></i>
+                        <span>Menu</span>
+                    </button>
+
                 <p>Register your crops with Pradhan Mantri Fasal Bima Yojana and protect against weather risks.</p>
             </header>
             
@@ -205,5 +212,27 @@
     <script src="/js/utils.js"></script>
     <script src="/js/i18n.js"></script>
     <script>lucide.createIcons();</script>
+
+    <!-- Mobile Bottom Navigation (Hidden on Desktop) -->
+    <nav class="mobile-bottom-nav">
+        <a href="/dashboard.html" class="mobile-nav-item">
+            <i data-lucide="home"></i>
+            Home
+        </a>
+        <a href="/prediction.html" class="mobile-nav-item">
+            <i data-lucide="flask-conical"></i>
+            AI
+        </a>
+        <a href="/drone.html" class="mobile-nav-item">
+            <i data-lucide="scan-line"></i>
+            Drone
+        </a>
+        <a href="#" class="mobile-nav-item" onclick="document.body.classList.toggle('mobile-menu-active'); return false;">
+            <i data-lucide="menu"></i>
+            Menu
+        </a>
+    </nav>
+    <script>if(window.lucide) lucide.createIcons();</script>
+
 </body>
 </html>

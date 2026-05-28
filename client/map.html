@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Farm Map — AgriPredict</title>
     <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/mobile-app.css">
     
     <!-- Leaflet CSS & JS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
@@ -154,7 +155,7 @@
     <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
-    <div class="app-container">
+    <div class="app-container map-page-wrapper">
         <!-- SaaS Sidebar Navigation -->
                 <aside class="sidebar">
             <div class="logo">Agri<span>Predict</span></div>
@@ -185,7 +186,7 @@
 
         <script src="/js/navigation.js"></script>
 
-        <main class="main-content fade-in" style="padding: 0;">
+        <main class="main-content fade-in map-analysis-panel" style="padding: 0;">
             
             <div class="map-wrapper">
                 <div class="map-header">
@@ -341,5 +342,27 @@
     <script src="/js/i18n.js"></script>
     <script src="/js/utils.js"></script>
     <script>lucide.createIcons();</script>
+
+    <!-- Mobile Bottom Navigation (Hidden on Desktop) -->
+    <nav class="mobile-bottom-nav">
+        <a href="/dashboard.html" class="mobile-nav-item">
+            <i data-lucide="home"></i>
+            Home
+        </a>
+        <a href="/prediction.html" class="mobile-nav-item">
+            <i data-lucide="flask-conical"></i>
+            AI
+        </a>
+        <a href="/drone.html" class="mobile-nav-item">
+            <i data-lucide="scan-line"></i>
+            Drone
+        </a>
+        <a href="#" class="mobile-nav-item" onclick="document.body.classList.toggle('mobile-menu-active'); return false;">
+            <i data-lucide="menu"></i>
+            Menu
+        </a>
+    </nav>
+    <script>if(window.lucide) lucide.createIcons();</script>
+
 </body>
 </html>
