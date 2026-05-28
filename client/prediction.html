@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Prediction — AgriPredict</title>
     <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/mobile-app.css">
     <style>
         .page-container {
             padding: 3rem 2rem;
@@ -221,7 +222,7 @@
                         </select>
                     </div>
 
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-grid">
                         <div class="form-group">
                             <label for="farmArea">Farm Area (acres)</label>
                             <input type="number" step="0.01" id="farmArea" class="form-control" placeholder="e.g. 50" required>
@@ -238,7 +239,7 @@
                         </div>
                     </div>
 
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-grid">
                         <div class="form-group">
                             <label for="fertilizerUsed">Fertilizer Used (tons)</label>
                             <input type="number" step="0.01" id="fertilizerUsed" class="form-control" placeholder="e.g. 2.5" required>
@@ -249,7 +250,7 @@
                         </div>
                     </div>
 
-                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem;">
+                    <div class="form-grid">
                         <div class="form-group">
                             <label for="soilType">Soil Type</label>
                             <select id="soilType" class="form-control" required>
@@ -275,7 +276,7 @@
                     </div>
 
                     <h4 style="margin: 1rem 0 0.5rem 0; font-family: var(--font-mono); font-size: 0.8rem; color: var(--green-deep);">ENVIRONMENTAL DATA</h4>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-grid">
                         <div class="form-group">
                             <label for="nitrogen">Nitrogen (mg/kg)</label>
                             <input type="number" id="nitrogen" class="form-control" placeholder="e.g. 40" required>
@@ -286,7 +287,7 @@
                         </div>
                     </div>
 
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-grid">
                         <div class="form-group">
                             <label for="temperature">Avg Temperature (°C)</label>
                             <input type="number" step="0.1" id="temperature" class="form-control" placeholder="e.g. 25.5" required>
@@ -356,10 +357,29 @@
         
         <!-- [NEW] Prediction History Layout container -->
         <div style="margin-top: 3rem; animation: fadeUp 0.6s ease-out;">
-            <div class="header-title" style="margin-bottom: 1rem; text-align: left;">
-                <h3 style="font-size: 1.5rem; color: var(--text);">📜 Recent Yield History</h3>
-                <p style="font-size: 0.9rem; color: var(--muted); margin: 0;">Your last 5 recorded predictions.</p>
+            <div class="header-title" style="margin-bottom: 1rem; text-align: left; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                <div>
+                    <h3 style="font-size: 1.5rem; color: var(--text);">📜 Recent Yield History</h3>
+                    <p style="font-size: 0.9rem; color: var(--muted); margin: 0;">Your last 5 recorded predictions.</p>
+                </div>
+                <button class="btn btn-secondary mobile-history-toggle" onclick="document.getElementById('prediction-history-feed').classList.toggle('history-visible'); return false;" style="display: none;">
+                    View History
+                </button>
             </div>
+            
+            <style>
+                @media (max-width: 768px) {
+                    .mobile-history-toggle {
+                        display: block !important;
+                    }
+                    #prediction-history-feed {
+                        display: none !important; /* Hidden by default on mobile */
+                    }
+                    #prediction-history-feed.history-visible {
+                        display: flex !important; /* Shown when toggled */
+                    }
+                }
+            </style>
             
             <div id="prediction-history-feed" style="display: flex; flex-direction: column; gap: 0.8rem;">
                 <div style="opacity:0.6; font-size:0.9rem; font-style:italic;">Loading prediction history...</div>
@@ -402,5 +422,27 @@
     <script src="/js/i18n.js"></script>
     <script src="/js/utils.js"></script>
     <script>lucide.createIcons();</script>
+
+    <!-- Mobile Bottom Navigation (Hidden on Desktop) -->
+    <nav class="mobile-bottom-nav">
+        <a href="/dashboard.html" class="mobile-nav-item">
+            <i data-lucide="home"></i>
+            Home
+        </a>
+        <a href="/prediction.html" class="mobile-nav-item">
+            <i data-lucide="flask-conical"></i>
+            AI
+        </a>
+        <a href="/drone.html" class="mobile-nav-item">
+            <i data-lucide="scan-line"></i>
+            Drone
+        </a>
+        <a href="#" class="mobile-nav-item" onclick="document.body.classList.toggle('mobile-menu-active'); return false;">
+            <i data-lucide="menu"></i>
+            Menu
+        </a>
+    </nav>
+    <script>if(window.lucide) lucide.createIcons();</script>
+
 </body>
 </html>

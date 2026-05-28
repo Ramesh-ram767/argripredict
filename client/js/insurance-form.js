@@ -132,9 +132,15 @@ async function askAIPmfby(q) {
     box.innerHTML = '<div class="spinner" style="width:20px; height:20px; border:2px solid #ccc; border-top-color:#1B4332; border-radius:50%; animation:spin 1s linear infinite; display: inline-block; vertical-align: middle;"></div> <span style="vertical-align: middle;">Analyzing...</span>';
     
     try {
+        const userStr = localStorage.getItem('agri_current_user');
+        const userId = userStr ? JSON.parse(userStr).id : 'local-user-id';
+
         const res = await fetch('/api/chat', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 
+                'Content-Type': 'application/json',
+                'x-user-id': userId
+            },
             body: JSON.stringify({ question: q, language: "en" })
         });
         const data = await res.json();
