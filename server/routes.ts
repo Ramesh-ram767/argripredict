@@ -186,6 +186,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error updating user:", error);
       res.status(500).json({ message: "Failed to update user profile" });
+  });
+
+  // Admin Data Routes
+  app.get("/api/admin/users", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
+      
+      const user = await storage.getUser(userId);
+      // For MVP, if it's the hardcoded admin, user might not be in DB. Let's check role from hardcoded or DB.
+      // Wait, hardcoded admin logs in but isn't stored in DB! So getUser(userId) will fail for hardcoded admin!
+      // The admin id is 'hardcoded-admin-id'. Let's add a special check.
+      if (userId === 'hardcoded-admin-id' || (user && user.role === 'admin')) {
+        const users = await storage.getAllUsers();
+        return res.json(users);
+      }
+      return res.status(403).json({ message: "Forbidden" });
+    } catch (error) {
+      console.error("Error fetching admin users:", error);
+      res.status(500).json({ message: "Failed to fetch users" });
+    }
+  });
+
+  app.get("/api/admin/predictions", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
+      
+      const user = await storage.getUser(userId);
+      if (userId === 'hardcoded-admin-id' || (user && user.role === 'admin')) {
+        const predictions = await storage.getAllPredictions();
+        return res.json(predictions);
+      }
+      return res.status(403).json({ message: "Forbidden" });
+    } catch (error) {
+      console.error("Error fetching admin predictions:", error);
+      res.status(500).json({ message: "Failed to fetch predictions" });
     }
   });
 
