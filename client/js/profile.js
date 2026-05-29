@@ -62,7 +62,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             // Navigation adjustments for Guider
             const bottomNav = document.getElementById('mobile-bottom-nav');
-            if (bottomNav) bottomNav.style.display = 'none';
+            if (bottomNav) bottomNav.remove();
             
             const backBtn = document.getElementById('back-to-dashboard-btn');
             if (backBtn) {
