@@ -50,6 +50,36 @@ document.addEventListener('DOMContentLoaded', () => {
     ];
 
     async function initTest() {
+        const userStr = localStorage.getItem('agri_current_user');
+        const userId = userStr ? JSON.parse(userStr).id : null;
+
+        if (userId) {
+            try {
+                const statusRes = await fetch('/api/auth/test-status', { headers: { 'x-user-id': userId } });
+                const statusData = await statusRes.json();
+                
+                if (statusData.testAttempts >= 3) {
+                    const lastDate = new Date(statusData.lastTestDate);
+                    const now = new Date();
+                    const diffDays = (now - lastDate) / (1000 * 60 * 60 * 24);
+                    
+                    if (diffDays < 30) {
+                        document.querySelector('.test-container').innerHTML = `
+                            <div style="text-align:center; padding: 3rem;">
+                                <h1 style="color:#EF4444; font-family:var(--font-display);">Attempt Limit Reached</h1>
+                                <p style="font-size:1.2rem; color:var(--muted); margin-top:1rem;">
+                                    You have used all 3 attempts for this month. Please try again after 30 days to re-certify as a Guider.
+                                </p>
+                            </div>
+                        `;
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.error("Failed to fetch test status", e);
+            }
+        }
+
         let apiKey = '';
         try {
             // Fetch globally configured keys
@@ -209,6 +239,18 @@ No markdown around the JSON. Keep it concise.`;
             resultDesc.innerText = 'Unfortunately, you did not meet the required score to become a Guider. Please review agricultural best practices regarding Crop Management, Soil Health, and Pest Control, then try again.';
             
             retryBtn.style.display = 'block';
+
+            // Mark the user as failed to increment attempts
+            try {
+                if(userId) {
+                    await fetch('/api/auth/fail-test', {
+                        method: 'POST',
+                        headers: { 'x-user-id': userId }
+                    });
+                }
+            } catch(e) {
+                console.error("Failed to register test attempt", e);
+            }
         }
     });
 

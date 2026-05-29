@@ -30,7 +30,7 @@
         .question-title {
             font-family: var(--font-display);
             font-size: 1.2rem;
-            color: var(--text);
+            color: #1A1A1A; /* Darkened for better visibility */
             margin-bottom: 1rem;
         }
 
@@ -50,6 +50,7 @@
             border-radius: var(--radius-sm);
             cursor: pointer;
             transition: all 0.2s ease;
+            color: #1A1A1A; /* Ensure text is visible */
         }
 
         .option-label:hover {
@@ -131,25 +132,7 @@
     <script src="/js/i18n.js"></script>
     <script>lucide.createIcons();</script>
 
-    <!-- Mobile Bottom Navigation (Hidden on Desktop) -->
-    <nav class="mobile-bottom-nav">
-        <a href="/dashboard.html" class="mobile-nav-item">
-            <i data-lucide="home"></i>
-            Home
-        </a>
-        <a href="/prediction.html" class="mobile-nav-item">
-            <i data-lucide="flask-conical"></i>
-            AI
-        </a>
-        <a href="/drone.html" class="mobile-nav-item">
-            <i data-lucide="scan-line"></i>
-            Drone
-        </a>
-        <a href="#" class="mobile-nav-item" onclick="document.body.classList.toggle('mobile-menu-active'); return false;">
-            <i data-lucide="menu"></i>
-            Menu
-        </a>
-    </nav>
+    <!-- Removed Mobile Bottom Navigation -->
     <script>if(window.lucide) lucide.createIcons();</script>
 
 </body>

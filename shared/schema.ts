@@ -37,6 +37,8 @@ export const users = mysqlTable("users", {
   role: varchar("role", { length: 50 }).notNull().default("farmer"), // farmer, guider, admin
   language: varchar("language", { length: 10 }).notNull().default("en"),
   testPassed: boolean("test_passed").default(false), // [NEW] For Guider entrance test
+  testAttempts: int("test_attempts").default(0),
+  lastTestDate: timestamp("last_test_date"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
 });

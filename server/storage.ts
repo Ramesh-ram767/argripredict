@@ -80,6 +80,7 @@ export interface IStorage {
   // Solution operations
   createSolution(solution: InsertSolution): Promise<Solution>;
   getSolutionsByProblemId(problemId: string): Promise<Solution[]>;
+  getSolutionsByGuiderId(guiderId: string): Promise<Solution[]>;
 
   // Message operations
   createMessage(message: InsertMessage): Promise<Message>;
@@ -142,6 +143,8 @@ export class DatabaseStorage implements IStorage {
           role: userData.role,
           language: userData.language,
           testPassed: userData.testPassed,
+          testAttempts: userData.testAttempts,
+          lastTestDate: userData.lastTestDate,
           updatedAt: new Date(),
         },
       });
@@ -259,6 +262,10 @@ export class DatabaseStorage implements IStorage {
 
   async getSolutionsByProblemId(problemId: string): Promise<Solution[]> {
     return await db.select().from(solutions).where(eq(solutions.problemId, problemId)).orderBy(desc(solutions.createdAt));
+  }
+
+  async getSolutionsByGuiderId(guiderId: string): Promise<Solution[]> {
+    return await db.select().from(solutions).where(eq(solutions.guiderId, guiderId)).orderBy(desc(solutions.createdAt));
   }
 
   // Message operations

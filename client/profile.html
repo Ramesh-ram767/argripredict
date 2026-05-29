@@ -292,7 +292,7 @@
             <button class="btn btn-secondary mobile-only" onclick="event.stopPropagation(); document.body.classList.toggle('profile-menu-active'); return false;" style="padding: 0.5rem 1rem;">
                 ☰ Profile Options
             </button>
-            <a href="/dashboard.html" style="text-decoration: none; font-weight: bold; padding: 0.5rem 1rem; background: var(--card-bg); backdrop-filter: blur(5px); border: 1px solid var(--borders); color: var(--text); border-radius: var(--radius-sm); transition: all 0.2s;">
+            <a href="/dashboard.html" id="back-to-dashboard-btn" style="text-decoration: none; font-weight: bold; padding: 0.5rem 1rem; background: var(--card-bg); backdrop-filter: blur(5px); border: 1px solid var(--borders); color: var(--text); border-radius: var(--radius-sm); transition: all 0.2s;">
                 &larr; Back to Dashboard
             </a>
         </div>
@@ -322,14 +322,16 @@
                 <div class="settings-layout">
                     <div class="settings-sidebar">
                         <ul id="profile-nav-tabs">
-                            <li class="active" onclick="switchProfileTab('personal')" data-i18n="personal_info_tab">Personal Information</li>
-                            <li onclick="switchProfileTab('farm')" data-i18n="farm_portfolio_tab">Farm Portfolio</li>
-                            <li onclick="switchProfileTab('credentials')" data-i18n="credentials_tab">Credentials & IDs</li>
-                            <li onclick="switchProfileTab('background')" data-i18n="agri_bg_tab">Agricultural Background</li>
-                            <li onclick="switchProfileTab('statistics')" data-i18n="season_stats_tab">This Season Statistics</li>
-                            <li onclick="switchProfileTab('insurance')" data-i18n="insurance_coverage_tab">Insurance Coverage</li>
-                            <li onclick="switchProfileTab('bank')" data-i18n="bank_details_tab">Bank Details</li>
-                            <li onclick="switchProfileTab('settings')" data-i18n="account_settings_tab">Account Settings</li>
+                            <li class="active" id="nav-personal" onclick="switchProfileTab('personal')" data-i18n="personal_info_tab">Personal Information</li>
+                            <li id="nav-guider" onclick="switchProfileTab('guider')" style="display:none;">Guider Statistics</li>
+                            <li id="nav-certificate" onclick="switchProfileTab('certificate')" style="display:none;">View Certificate</li>
+                            <li id="nav-farm" onclick="switchProfileTab('farm')" data-i18n="farm_portfolio_tab">Farm Portfolio</li>
+                            <li id="nav-credentials" onclick="switchProfileTab('credentials')" data-i18n="credentials_tab">Credentials & IDs</li>
+                            <li id="nav-background" onclick="switchProfileTab('background')" data-i18n="agri_bg_tab">Agricultural Background</li>
+                            <li id="nav-statistics" onclick="switchProfileTab('statistics')" data-i18n="season_stats_tab">This Season Statistics</li>
+                            <li id="nav-insurance" onclick="switchProfileTab('insurance')" data-i18n="insurance_coverage_tab">Insurance Coverage</li>
+                            <li id="nav-bank" onclick="switchProfileTab('bank')" data-i18n="bank_details_tab">Bank Details</li>
+                            <li id="nav-settings" onclick="switchProfileTab('settings')" data-i18n="account_settings_tab">Account Settings</li>
                         </ul>
                     </div>
 
@@ -363,6 +365,53 @@
                             <div class="prof-value" id="prof-address">-</div>
                         </div>
                     </div>
+                        </div>
+
+                        <div class="prof-section tab-content" id="tab-guider">
+                            <h3 class="prof-section-title">Guider Statistics</h3>
+                            <div class="stats-grid" style="grid-template-columns: 1fr 1fr;">
+                                <div class="stat-box-new">
+                                    <div class="stat-num" id="guider-solved">0</div>
+                                    <div class="stat-desc">Problems Solved</div>
+                                </div>
+                                <div class="stat-box-new">
+                                    <div class="stat-num" id="guider-score" style="color:var(--accent);">0</div>
+                                    <div class="stat-desc">Guider Score</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="prof-section tab-content" id="tab-certificate">
+                            <h3 class="prof-section-title">Certification</h3>
+                            <p style="color: var(--muted); margin-bottom: 1rem;">Download your official AgriPredict Guider Certificate.</p>
+                            
+                            <div id="certificate-container" style="background: white; color: #1A1A1A; padding: 3rem; border: 10px solid #0E7F65; border-radius: 8px; text-align: center; font-family: 'Times New Roman', serif; position: relative; margin-bottom: 1.5rem;">
+                                <div style="position: absolute; top: 1rem; right: 1rem; opacity: 0.1;">
+                                    <i data-lucide="award" style="width: 100px; height: 100px;"></i>
+                                </div>
+                                <h1 style="font-size: 2.5rem; color: #0E7F65; margin-bottom: 0.5rem; text-transform: uppercase;">Certificate of Completion</h1>
+                                <h2 style="font-size: 1.2rem; color: #666; margin-bottom: 2.5rem;">AgriPredict Guider Certification</h2>
+                                
+                                <p style="font-size: 1.1rem; margin-bottom: 1rem;">This certifies that</p>
+                                <h2 id="cert-name" style="font-size: 2rem; border-bottom: 2px solid #0E7F65; display: inline-block; padding: 0 2rem 0.5rem; margin-bottom: 1.5rem; color: #1A1A1A;">Farmer Name</h2>
+                                
+                                <p style="font-size: 1.1rem; max-width: 80%; margin: 0 auto 3rem; line-height: 1.6;">
+                                    Has successfully passed the comprehensive AgriPredict examination and demonstrated advanced knowledge in crop management, soil health, and sustainable agricultural practices.
+                                </p>
+                                
+                                <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 3rem;">
+                                    <div style="text-align: center;">
+                                        <p id="cert-date" style="border-bottom: 1px solid #666; padding-bottom: 0.2rem; font-weight: bold;">Date</p>
+                                        <p style="font-size: 0.9rem; color: #666;">Date of Certification</p>
+                                    </div>
+                                    <div style="text-align: center;">
+                                        <h3 style="color: #0E7F65; font-family: cursive; font-size: 1.5rem; border-bottom: 1px solid #666; padding-bottom: 0.2rem;">AgriPredict Admin</h3>
+                                        <p style="font-size: 0.9rem; color: #666;">Authorized Signature</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <button onclick="downloadCertificate()" class="btn btn-primary" style="width: 100%;"><i data-lucide="download"></i> Download PDF Certificate</button>
                         </div>
 
                         <div class="prof-section tab-content" id="tab-farm">
@@ -500,7 +549,7 @@
                         <button class="btn-outline-dark">Notifications</button>
                         <button class="btn-outline-dark">Export farm data</button>
                         <button class="btn-outline-dark">Delete account</button>
-                        <button class="btn-outline-dark full-width" style="margin-top:0; text-align:center;" onclick="openMyPosts()">🛒 Manage My Posts</button>
+                        <button class="btn-outline-dark full-width" style="margin-top:0; text-align:center;" onclick="openMyPosts()" id="manage-posts-btn">🛒 Manage My Posts</button>
                     </div>
                     
                     <h3 class="prof-section-title" style="margin-top: 1.5rem;">Display & Language</h3>
@@ -638,11 +687,12 @@
     <script src="/js/profile.js"></script>
     <script src="/js/my-posts.js"></script>
     <script src="/js/i18n.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <script src="/js/utils.js"></script>
     <script>lucide.createIcons();</script>
 
     <!-- Mobile Bottom Navigation (Hidden on Desktop) -->
-    <nav class="mobile-bottom-nav">
+    <nav class="mobile-bottom-nav" id="mobile-bottom-nav">
         <a href="/dashboard.html" class="mobile-nav-item">
             <i data-lucide="home"></i>
             Home
