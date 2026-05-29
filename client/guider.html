@@ -70,7 +70,15 @@
         }
         .main-content {
             margin-left: 0 !important;
-            padding-top: 5rem; /* Make room for top nav */
+            padding-top: 7rem !important; /* Make room for top nav */
+        }
+        
+        /* Mobile overrides for Guider */
+        @media (max-width: 768px) {
+            .navbar { padding: 1rem !important; }
+            .nav-links { display: flex !important; }
+            .logo { font-size: 1.3rem !important; }
+            .guider-profile-btn { padding: 0.5rem 0.8rem; font-size: 0.9rem; }
         }
     </style>
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -78,9 +86,9 @@
 <body>
     <div class="app-container">
         <!-- Top Navigation -->
-        <nav class="navbar glass-panel" style="position: fixed; top: 0; width: 100%; z-index: 100; display: flex; justify-content: space-between; align-items: center; padding: 1rem 2rem;">
-            <div class="logo">Agri<span>Predict</span> Guider</div>
-            <div class="nav-links">
+        <nav class="navbar glass-panel" style="position: fixed; top: 0; width: 100%; z-index: 100; display: flex; justify-content: space-between; align-items: center; padding: 1rem 2rem; background: rgba(15, 23, 42, 0.9); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(255,255,255,0.1);">
+            <div class="logo" style="font-size: 1.5rem;">Agri<span>Predict</span> Guider</div>
+            <div class="nav-links" style="display: flex;">
                 <a href="/profile.html" class="guider-profile-btn">
                     <i data-lucide="user"></i> Profile
                 </a>
