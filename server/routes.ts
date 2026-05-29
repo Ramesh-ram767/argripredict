@@ -139,11 +139,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const user = await storage.getUser(userId);
       if (!user) return res.status(404).json({ message: "User not found" });
 
-      await storage.upsertUser({ ...user, testPassed: true });
+      await storage.upsertUser({ ...user, testPassed: true, testAttempts: 0 });
       res.json({ message: "Test passed successfully" });
     } catch (err) {
       console.error(err);
       res.status(500).json({ message: "Failed to update test status" });
+    }
+  });
+
+  app.get('/api/auth/test-status', async (req: any, res) => {
+    try {
+      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
+
+      const user = await storage.getUser(userId);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      res.json({ 
+        testPassed: user.testPassed, 
+        testAttempts: user.testAttempts || 0,
+        lastTestDate: user.lastTestDate 
+      });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to fetch test status" });
+    }
+  });
+
+  app.post('/api/auth/fail-test', async (req: any, res) => {
+    try {
+      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
+
+      const user = await storage.getUser(userId);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      const newAttempts = (user.testAttempts || 0) + 1;
+      await storage.upsertUser({ 
+        ...user, 
+        testAttempts: newAttempts, 
+        lastTestDate: new Date() 
+      });
+      res.json({ message: "Test attempt recorded", attempts: newAttempts });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to record test failure" });
+    }
+  });
+
+  app.get('/api/guider/stats', async (req: any, res) => {
+    try {
+      const guiderId = req.headers['x-user-id'] || req.user?.claims?.sub;
+      if (!guiderId) return res.status(401).json({ message: "Unauthorized" });
+
+      const solutions = await storage.getSolutionsByGuiderId(guiderId);
+      res.json({ problemsSolved: solutions.length, score: solutions.length });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to fetch guider stats" });
     }
   });
 

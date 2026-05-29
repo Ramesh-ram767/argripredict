@@ -63,48 +63,32 @@
             border-radius: var(--radius-sm);
             font-size: 0.9rem;
         }
+
+        /* Top Nav overrides since there's no sidebar */
+        .app-container {
+            display: block;
+        }
+        .main-content {
+            margin-left: 0 !important;
+            padding-top: 5rem; /* Make room for top nav */
+        }
     </style>
     <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
     <div class="app-container">
-        <!-- SaaS Sidebar Navigation -->
-                <aside class="sidebar">
-            <div class="logo">Agri<span>Predict</span></div>
-            <nav class="sidebar-nav">
-                <div class="sidebar-group-label">ANALYTICS</div>
-                <a href="/dashboard.html" data-page="dashboard.html"><i data-lucide="layout-dashboard"></i> Dashboard</a>
-                <a href="/drone.html" data-page="drone.html"><i data-lucide="scan-line"></i> Drone Mapping</a>
-                <a href="/dashboard.html#satellite-scan" data-page="satellite"><i data-lucide="satellite"></i> NDVI Scan</a>
-                <a href="/map.html" data-page="map.html"><i data-lucide="map"></i> GPS Tracker</a>
-                <a href="/flood.html" data-page="flood.html"><i data-lucide="waves"></i> Flood Analysis</a>
-
-                <div class="sidebar-group-label">AI TOOLS</div>
-                <a href="/spray_map.html" data-page="spray_map.html"><i data-lucide="radar"></i> Spray Planner</a>
-                <a href="/agri_map.html" data-page="agri_map.html"><i data-lucide="shield"></i> Disease Detection</a>
-                <a href="/prediction.html" data-page="prediction.html"><i data-lucide="flask-conical"></i> Yield Prediction</a>
-                <a href="/soil-testing.html" data-page="soil-testing.html"><i data-lucide="test-tube"></i> Soil Testing</a>
-
-                <div class="sidebar-group-label">SYSTEM</div>
-                <a href="/marketplace.html" data-page="marketplace.html"><i data-lucide="shopping-cart"></i> Marketplace</a>
-                <a href="/insurance.html" data-page="insurance.html"><i data-lucide="shield-check"></i> Crop Insurance</a>
-                <a href="/analytics.html" data-page="analytics.html"><i data-lucide="bar-chart-3"></i> Reports</a>
-                <a href="/profile.html" data-page="profile.html"><i data-lucide="user"></i> Profile</a>
-                
-                <div class="sidebar-spacer"></div>
-                <a href="#" onclick="logout(); return false;" style="color:var(--muted)"><i data-lucide="log-out"></i> Logout</a>
-            </nav>
-        </aside>
+        <!-- Top Navigation -->
+        <nav class="navbar glass-panel" style="position: fixed; top: 0; width: 100%; z-index: 100;">
+            <div class="logo">Agri<span>Predict</span> Guider</div>
+            <div class="nav-links">
+                <a href="/profile.html" class="btn btn-outline" style="display:flex; align-items:center; gap:0.5rem;"><i data-lucide="user"></i> Profile</a>
+            </div>
+        </nav>
 
         <!-- Main Content Area -->
         <main class="main-content fade-in">
             <header class="page-header">
                 <h1 id="welcome-heading">Guider Dashboard</h1>
-                    <!-- Desktop Menu Button -->
-                    <button class="btn btn-secondary desktop-menu-btn" onclick="document.body.classList.toggle('desktop-menu-active'); return false;" style="display: flex; align-items: center; gap: 8px;">
-                        <i data-lucide="menu"></i>
-                        <span>Menu</span>
-                    </button>
 
                 <p>Monitor real-time problems reported by farmers and provide actionable solutions.</p>
             </header>
@@ -130,25 +114,7 @@
     <script src="/js/i18n.js"></script>
     <script>lucide.createIcons();</script>
 
-    <!-- Mobile Bottom Navigation (Hidden on Desktop) -->
-    <nav class="mobile-bottom-nav">
-        <a href="/dashboard.html" class="mobile-nav-item">
-            <i data-lucide="home"></i>
-            Home
-        </a>
-        <a href="/prediction.html" class="mobile-nav-item">
-            <i data-lucide="flask-conical"></i>
-            AI
-        </a>
-        <a href="/drone.html" class="mobile-nav-item">
-            <i data-lucide="scan-line"></i>
-            Drone
-        </a>
-        <a href="#" class="mobile-nav-item" onclick="document.body.classList.toggle('mobile-menu-active'); return false;">
-            <i data-lucide="menu"></i>
-            Menu
-        </a>
-    </nav>
+    <!-- Removed Mobile Bottom Navigation -->
     <script>if(window.lucide) lucide.createIcons();</script>
 
 </body>

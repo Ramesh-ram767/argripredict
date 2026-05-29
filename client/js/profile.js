@@ -34,6 +34,34 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (document.getElementById('edit-phone')) document.getElementById('edit-phone').value = user.phone || '';
         if (document.getElementById('edit-age')) document.getElementById('edit-age').value = user.age || '';
         if (document.getElementById('edit-address')) document.getElementById('edit-address').value = user.address || '';
+
+        // Role-specific UI adjustments
+        if (user.role === 'guider') {
+            // Hide farmer specific tabs
+            const hideTabs = ['nav-farm', 'nav-credentials', 'nav-background', 'nav-statistics', 'nav-insurance', 'nav-bank'];
+            hideTabs.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.style.display = 'none';
+            });
+
+            // Show guider tab
+            const guiderTab = document.getElementById('nav-guider');
+            if (guiderTab) guiderTab.style.display = 'block';
+
+            // Hide Manage My Posts
+            const managePostsBtn = document.getElementById('manage-posts-btn');
+            if (managePostsBtn) managePostsBtn.style.display = 'none';
+
+            // Fetch and render Guider Stats
+            fetch('/api/guider/stats', { headers: { 'x-user-id': user.id } })
+                .then(r => r.json())
+                .then(data => {
+                    const solvedEl = document.getElementById('guider-solved');
+                    const scoreEl = document.getElementById('guider-score');
+                    if (solvedEl) solvedEl.innerText = data.problemsSolved || 0;
+                    if (scoreEl) scoreEl.innerText = data.score || 0;
+                }).catch(e => console.error("Failed to fetch guider stats", e));
+        }
     };
 
     populateUI();

@@ -1,14 +1,32 @@
-document.addEventListener('DOMContentLoaded', () => {
-    // Welcome Greeting
-    const userStr = localStorage.getItem('agri_current_user');
-    if (userStr) {
-        try {
-            const user = JSON.parse(userStr);
-            const heading = document.getElementById('welcome-heading');
-            if (heading && user.name) {
-                heading.innerText = `Welcome Guider, ${user.name.split(' ')[0]}!`;
+document.addEventListener('DOMContentLoaded', async () => {
+    // Welcome Greeting and Auth Check
+    let userStr = localStorage.getItem('agri_current_user');
+    if (!userStr) {
+        window.location.href = '/login.html';
+        return;
+    }
+
+    try {
+        const user = JSON.parse(userStr);
+        // Fetch fresh user data to check test status
+        const res = await fetch('/api/auth/user', { headers: { 'x-user-id': user.id } });
+        if (res.ok) {
+            const freshUser = await res.json();
+            localStorage.setItem('agri_current_user', JSON.stringify(freshUser));
+            
+            // If they are a guider and haven't passed the test, redirect!
+            if (freshUser.role === 'guider' && !freshUser.testPassed) {
+                window.location.href = '/guider-test.html';
+                return;
             }
-        } catch(e) {}
+
+            const heading = document.getElementById('welcome-heading');
+            if (heading && freshUser.firstName) {
+                heading.innerText = `Welcome Guider, ${freshUser.firstName}!`;
+            }
+        }
+    } catch(e) {
+        console.error("Auth check failed", e);
     }
 
     const feedContainer = document.getElementById('guider-feed-container');

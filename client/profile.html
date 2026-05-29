@@ -322,14 +322,15 @@
                 <div class="settings-layout">
                     <div class="settings-sidebar">
                         <ul id="profile-nav-tabs">
-                            <li class="active" onclick="switchProfileTab('personal')" data-i18n="personal_info_tab">Personal Information</li>
-                            <li onclick="switchProfileTab('farm')" data-i18n="farm_portfolio_tab">Farm Portfolio</li>
-                            <li onclick="switchProfileTab('credentials')" data-i18n="credentials_tab">Credentials & IDs</li>
-                            <li onclick="switchProfileTab('background')" data-i18n="agri_bg_tab">Agricultural Background</li>
-                            <li onclick="switchProfileTab('statistics')" data-i18n="season_stats_tab">This Season Statistics</li>
-                            <li onclick="switchProfileTab('insurance')" data-i18n="insurance_coverage_tab">Insurance Coverage</li>
-                            <li onclick="switchProfileTab('bank')" data-i18n="bank_details_tab">Bank Details</li>
-                            <li onclick="switchProfileTab('settings')" data-i18n="account_settings_tab">Account Settings</li>
+                            <li class="active" id="nav-personal" onclick="switchProfileTab('personal')" data-i18n="personal_info_tab">Personal Information</li>
+                            <li id="nav-guider" onclick="switchProfileTab('guider')" style="display:none;">Guider Statistics</li>
+                            <li id="nav-farm" onclick="switchProfileTab('farm')" data-i18n="farm_portfolio_tab">Farm Portfolio</li>
+                            <li id="nav-credentials" onclick="switchProfileTab('credentials')" data-i18n="credentials_tab">Credentials & IDs</li>
+                            <li id="nav-background" onclick="switchProfileTab('background')" data-i18n="agri_bg_tab">Agricultural Background</li>
+                            <li id="nav-statistics" onclick="switchProfileTab('statistics')" data-i18n="season_stats_tab">This Season Statistics</li>
+                            <li id="nav-insurance" onclick="switchProfileTab('insurance')" data-i18n="insurance_coverage_tab">Insurance Coverage</li>
+                            <li id="nav-bank" onclick="switchProfileTab('bank')" data-i18n="bank_details_tab">Bank Details</li>
+                            <li id="nav-settings" onclick="switchProfileTab('settings')" data-i18n="account_settings_tab">Account Settings</li>
                         </ul>
                     </div>
 
@@ -363,6 +364,20 @@
                             <div class="prof-value" id="prof-address">-</div>
                         </div>
                     </div>
+                        </div>
+
+                        <div class="prof-section tab-content" id="tab-guider">
+                            <h3 class="prof-section-title">Guider Statistics</h3>
+                            <div class="stats-grid" style="grid-template-columns: 1fr 1fr;">
+                                <div class="stat-box-new">
+                                    <div class="stat-num" id="guider-solved">0</div>
+                                    <div class="stat-desc">Problems Solved</div>
+                                </div>
+                                <div class="stat-box-new">
+                                    <div class="stat-num" id="guider-score" style="color:var(--accent);">0</div>
+                                    <div class="stat-desc">Guider Score</div>
+                                </div>
+                            </div>
                         </div>
 
                         <div class="prof-section tab-content" id="tab-farm">
@@ -500,7 +515,7 @@
                         <button class="btn-outline-dark">Notifications</button>
                         <button class="btn-outline-dark">Export farm data</button>
                         <button class="btn-outline-dark">Delete account</button>
-                        <button class="btn-outline-dark full-width" style="margin-top:0; text-align:center;" onclick="openMyPosts()">🛒 Manage My Posts</button>
+                        <button class="btn-outline-dark full-width" style="margin-top:0; text-align:center;" onclick="openMyPosts()" id="manage-posts-btn">🛒 Manage My Posts</button>
                     </div>
                     
                     <h3 class="prof-section-title" style="margin-top: 1.5rem;">Display & Language</h3>
