@@ -78,12 +78,35 @@
 <body>
     <div class="app-container">
         <!-- Top Navigation -->
-        <nav class="navbar glass-panel" style="position: fixed; top: 0; width: 100%; z-index: 100;">
+        <nav class="navbar glass-panel" style="position: fixed; top: 0; width: 100%; z-index: 100; display: flex; justify-content: space-between; align-items: center; padding: 1rem 2rem;">
             <div class="logo">Agri<span>Predict</span> Guider</div>
             <div class="nav-links">
-                <a href="/profile.html" class="btn btn-outline" style="display:flex; align-items:center; gap:0.5rem;"><i data-lucide="user"></i> Profile</a>
+                <a href="/profile.html" class="guider-profile-btn">
+                    <i data-lucide="user"></i> Profile
+                </a>
             </div>
         </nav>
+        
+        <style>
+            .guider-profile-btn {
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                background: linear-gradient(135deg, #0E7F65, #34D399);
+                color: white !important;
+                padding: 0.6rem 1.2rem;
+                border-radius: 99px;
+                font-weight: 600;
+                text-decoration: none;
+                transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                box-shadow: 0 4px 15px rgba(14, 127, 101, 0.3);
+            }
+            .guider-profile-btn:hover {
+                transform: translateY(-2px) scale(1.05);
+                box-shadow: 0 8px 25px rgba(14, 127, 101, 0.4);
+                background: linear-gradient(135deg, #34D399, #0E7F65);
+            }
+        </style>
 
         <!-- Main Content Area -->
         <main class="main-content fade-in">

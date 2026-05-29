@@ -44,13 +44,31 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (el) el.style.display = 'none';
             });
 
-            // Show guider tab
+            // Show guider specific tabs
             const guiderTab = document.getElementById('nav-guider');
             if (guiderTab) guiderTab.style.display = 'block';
+            const certTab = document.getElementById('nav-certificate');
+            if (certTab) certTab.style.display = 'block';
+
+            // Update Certificate details
+            const certName = document.getElementById('cert-name');
+            const certDate = document.getElementById('cert-date');
+            if (certName) certName.innerText = `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Guider';
+            if (certDate && user.lastTestDate) certDate.innerText = new Date(user.lastTestDate).toLocaleDateString();
 
             // Hide Manage My Posts
             const managePostsBtn = document.getElementById('manage-posts-btn');
             if (managePostsBtn) managePostsBtn.style.display = 'none';
+
+            // Navigation adjustments for Guider
+            const bottomNav = document.getElementById('mobile-bottom-nav');
+            if (bottomNav) bottomNav.style.display = 'none';
+            
+            const backBtn = document.getElementById('back-to-dashboard-btn');
+            if (backBtn) {
+                backBtn.href = '/guider.html';
+                backBtn.innerHTML = '&larr; Back to Guider Dashboard';
+            }
 
             // Fetch and render Guider Stats
             fetch('/api/guider/stats', { headers: { 'x-user-id': user.id } })
@@ -65,6 +83,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     populateUI();
+
+    // Export function for downloading the certificate
+    window.downloadCertificate = function() {
+        const element = document.getElementById('certificate-container');
+        const opt = {
+            margin:       1,
+            filename:     'AgriPredict_Guider_Certificate.pdf',
+            image:        { type: 'jpeg', quality: 0.98 },
+            html2canvas:  { scale: 2, useCORS: true },
+            jsPDF:        { unit: 'in', format: 'letter', orientation: 'landscape' }
+        };
+        html2pdf().set(opt).from(element).save();
+    };
 
     // Load Settings
     const langInput = document.getElementById('prof-lang');
