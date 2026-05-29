@@ -25,7 +25,7 @@ function pesticideDecision(temp: number, wind: number, rain: number): string {
 let chatbotData: any = {};
 async function loadChatbotData() {
   try {
-    const dataPath = path.join(import.meta.dirname, "data", "chatbot-qa.json");
+    const dataPath = path.join(process.cwd(), "server", "data", "chatbot-qa.json");
     const data = await fs.readFile(dataPath, "utf-8");
     chatbotData = JSON.parse(data);
   } catch (error) {
