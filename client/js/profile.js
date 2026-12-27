@@ -6,8 +6,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     // Fetch latest user data from server
     try {
-        const res = await fetch('/api/auth/user', {
-            headers: { 'x-user-id': user.id }
+        const res = await window.apiFetch('/api/auth/user', {
+            headers: {}
         });
         if (res.ok) {
             user = await res.json();
@@ -71,7 +71,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
 
             // Fetch and render Guider Stats
-            fetch('/api/guider/stats', { headers: { 'x-user-id': user.id } })
+            window.apiFetch('/api/guider/stats', { headers: {} })
                 .then(r => r.json())
                 .then(data => {
                     const solvedEl = document.getElementById('guider-solved');
@@ -148,15 +148,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                 lastName: document.getElementById('edit-lname').value,
                 phone: document.getElementById('edit-phone').value,
                 age: document.getElementById('edit-age').value,
-                address: document.getElementById('edit-address').value,
+                address: document.getElementById('edit-address').value
             };
 
             try {
-                const res = await fetch('/api/auth/user', {
+                const res = await window.apiFetch('/api/auth/user', {
                     method: 'PUT',
                     headers: { 
-                        'Content-Type': 'application/json',
-                        'x-user-id': user.id 
+                        'Content-Type': 'application/json'
                     },
                     body: JSON.stringify(payload)
                 });
@@ -176,16 +175,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    // Change Password Logic
+    // Change Password Logic (uses dedicated POST /api/auth/change-password endpoint)
     const changePwdForm = document.getElementById('change-password-form');
     if (changePwdForm) {
         changePwdForm.addEventListener('submit', async (e) => {
             e.preventDefault();
+            const currentPassword = document.getElementById('current-password').value;
             const pwd1 = document.getElementById('new-password').value;
             const pwd2 = document.getElementById('confirm-password').value;
             const errEl = document.getElementById('pwd-error');
             
             if (pwd1 !== pwd2) {
+                errEl.textContent = "Passwords don't match!";
+                errEl.style.display = 'block';
+                return;
+            }
+            if (pwd1.length < 10) {
+                errEl.textContent = "New password must be at least 10 characters long.";
                 errEl.style.display = 'block';
                 return;
             }
@@ -195,25 +201,35 @@ document.addEventListener('DOMContentLoaded', async () => {
             btn.innerText = "Updating...";
 
             try {
-                const res = await fetch('/api/auth/user', {
-                    method: 'PUT',
+                const res = await window.apiFetch('/api/auth/change-password', {
+                    method: 'POST',
                     headers: { 
-                        'Content-Type': 'application/json',
-                        'x-user-id': user.id 
+                        'Content-Type': 'application/json'
                     },
-                    body: JSON.stringify({ password: pwd1 })
+                    body: JSON.stringify({ currentPassword, newPassword: pwd1 })
                 });
                 
                 if (res.ok) {
+                    const data = await res.json().catch(() => ({}));
+                    if (data && data.csrfToken && window.setCsrfToken) {
+                        window.setCsrfToken(data.csrfToken);
+                    }
                     btn.innerText = "Success!";
                     setTimeout(() => {
                         document.getElementById('change-password-modal').style.display = 'none';
                         changePwdForm.reset();
                         btn.innerText = "Update Password";
                     }, 1000);
+                } else {
+                    const errData = await res.json().catch(() => ({}));
+                    errEl.textContent = errData.message || "Failed to update password.";
+                    errEl.style.display = 'block';
+                    btn.innerText = "Update Password";
                 }
             } catch (err) {
                 console.error("Error updating password", err);
+                errEl.textContent = "Network error while updating password.";
+                errEl.style.display = 'block';
                 btn.innerText = "Update Password";
             }
         });

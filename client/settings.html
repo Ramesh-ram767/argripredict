@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <script src="/js/global-init.js"></script>
+    <script src="/js/api-config.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Settings — AgriPredict</title>
@@ -73,55 +74,21 @@
         <main class="main-content fade-in">
             <div class="settings-container glass-card">
         <h2 style="margin-top:0">API Configuration</h2>
-        <p class="help-text" style="font-size: 0.9rem; margin-bottom: 2rem;">Keys are stored securely in your browser's local storage and are never saved on our servers.</p>
-        
-        <form id="settings-form">
-            <div class="form-group">
-                <label for="openai_key">OpenAI API Key (For Cloud AI Predictions)</label>
-                <input type="password" id="openai_key" class="form-control" placeholder="sk-...">
-                <div class="help-text">Used to generate AI explanations and predictive insights.</div>
-            </div>
-            
-            <div class="form-group">
-                <label for="weather_key" style="margin-top:1.5rem">OpenWeather API Key (Optional)</label>
-                <input type="password" id="weather_key" class="form-control" placeholder="Optional for live weather...">
-            </div>
-
-            <div class="form-group">
-                <label for="gov_key" style="margin-top:1.5rem">Gov Data API Key (data.gov.in)</label>
-                <input type="password" id="gov_key" class="form-control" placeholder="Optional for live market prices...">
-                <div class="help-text">Get from data.gov.in to fetch real-time crop market prices.</div>
-            </div>
-
-            <button type="submit" class="btn btn-primary" style="margin-top: 1rem;">Save Settings</button>
-            <span id="save-status" style="margin-left: 1rem; color: var(--green-mid); display:none; font-weight:600;">Saved!</span>
-        </form>
+        <div style="padding:1.25rem;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;color:#334155;line-height:1.6;">
+            <strong>Managed Securely on the Server:</strong>
+            <p style="margin:0.5rem 0 0;">
+                API credentials (Gemini AI, OpenWeather, Data.gov.in, Twilio, and Google Earth Engine) are configured exclusively
+                through server environment variables. Browser-side API key storage has been removed for your security.
+            </p>
+        </div>
             </div>
         </main>
     </div>
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const form = document.getElementById('settings-form');
-            const openAiInput = document.getElementById('openai_key');
-            const weatherInput = document.getElementById('weather_key');
-            const govInput = document.getElementById('gov_key');
-            const status = document.getElementById('save-status');
-
-            // Load existing
-            openAiInput.value = localStorage.getItem('agripredict_openai_key') || '';
-            weatherInput.value = localStorage.getItem('agripredict_weather_key') || '';
-            govInput.value = localStorage.getItem('agripredict_gov_key') || '';
-
-            form.addEventListener('submit', (e) => {
-                e.preventDefault();
-                localStorage.setItem('agripredict_openai_key', openAiInput.value.trim());
-                localStorage.setItem('agripredict_weather_key', weatherInput.value.trim());
-                localStorage.setItem('agripredict_gov_key', govInput.value.trim());
-                
-                status.style.display = 'inline';
-                setTimeout(() => status.style.display = 'none', 3000);
-            });
-        });
+        // Purge any legacy API keys previously stored in browser localStorage
+        localStorage.removeItem('agripredict_openai_key');
+        localStorage.removeItem('agripredict_weather_key');
+        localStorage.removeItem('agripredict_gov_key');
     </script>
     <script src="/js/chat-bot.js?v=4"></script>
     <script src="/js/i18n.js"></script>

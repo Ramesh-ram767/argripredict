@@ -6,7 +6,7 @@ const pmfby = {
     
     async init() {
         try {
-            const res = await fetch('/api/insurance/status');
+            const res = await window.apiFetch('/api/insurance/status');
             this.state.statusData = await res.json();
             this.renderStatus();
             this.switchLanguage(this.state.currentLang);
@@ -72,15 +72,11 @@ const pmfby = {
         if (this.state.currentLang === 'or') chatLang = 'or';
 
         try {
-            const userStr = localStorage.getItem('agri_current_user');
-            const userId = userStr ? JSON.parse(userStr).id : 'local-user-id';
-
             // Note: Reuse chat API functionality. The prompt logic in routes.ts is already tuned for PMFBY when asking these questions
-            const res = await fetch('/api/chat', {
+            const res = await window.apiFetch('/api/chat', {
                 method: 'POST',
                 headers: { 
-                    'Content-Type': 'application/json',
-                    'x-user-id': userId 
+                    'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({ 
                     question: questionScope, 

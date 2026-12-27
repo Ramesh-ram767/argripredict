@@ -127,8 +127,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const userStr = localStorage.getItem('agri_current_user');
             const userId = userStr ? JSON.parse(userStr).id : '';
 
-            const res = await fetch('/api/problems/user', {
-                headers: { 'x-user-id': userId }
+            const res = await window.apiFetch('/api/problems/user', {
+                headers: {}
             });
             if (res.ok) {
                 const problems = await res.json();
@@ -232,11 +232,10 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         try {
-            const res = await fetch('/api/problems', {
+            const res = await window.apiFetch('/api/problems', {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json',
-                    'x-user-id': userId
+                    'Content-Type': 'application/json'
                 },
                 body: JSON.stringify(payload)
             });
@@ -282,7 +281,7 @@ async function loadDashboardWeather() {
             const lon = position.coords.longitude;
 
             try {
-                const wRes = await fetch(`/api/weather/current?lat=${lat}&lon=${lon}`);
+                const wRes = await window.apiFetch(`/api/weather/current?lat=${lat}&lon=${lon}`);
                 const wData = await wRes.json();
 
                 if (wData.main && wData.weather) {

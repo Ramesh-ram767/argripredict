@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 navigator.geolocation.getCurrentPosition(async (pos) => {
                     const lat = pos.coords.latitude;
                     const lon = pos.coords.longitude;
-                    const wRes = await fetch(`/api/weather/current?lat=${lat}&lon=${lon}`);
+                    const wRes = await window.apiFetch(`/api/weather/current?lat=${lat}&lon=${lon}`);
                     const wData = await wRes.json();
                     if (wData.main && wData.weather) {
                         liveWeatherContext = `LIVE WEATHER REPORT for ${wData.name}:
@@ -47,10 +47,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if(!feedContainer) return;
             
             const userStr = localStorage.getItem('agri_current_user');
-            const userId = userStr ? JSON.parse(userStr).id : 'local-user-id';
+            
 
-    const req = await fetch('/api/predictions', {
-                headers: { 'x-user-id': userId }
+    const req = await window.apiFetch('/api/predictions', {
+                headers: {}
             });
             if(req.ok) {
                 const history = await req.json();
@@ -135,7 +135,7 @@ document.addEventListener('DOMContentLoaded', () => {
             waterUsage: parseFloat(document.getElementById('waterUsage').value)
         };
 
-        const apiKey = localStorage.getItem('agripredict_openai_key');
+        const apiKey = null;
         
         let mlPredictedYield = 0;
         let mlConfidence = 0;
@@ -143,11 +143,11 @@ document.addEventListener('DOMContentLoaded', () => {
         // 1. Fetch from Local ML Model First!
         try {
             const userStr = localStorage.getItem('agri_current_user');
-            const userId = userStr ? JSON.parse(userStr).id : 'local-user-id';
             
-            const mlRes = await fetch('/api/ml-predict', {
+            
+            const mlRes = await window.apiFetch('/api/ml-predict', {
                method: 'POST',
-               headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
+               headers: { 'Content-Type': 'application/json'},
                body: JSON.stringify(data)
             });
             
@@ -167,9 +167,9 @@ document.addEventListener('DOMContentLoaded', () => {
         // 2. Fetch Optimal Fertilizer from XGBoost!
         let optimalFertilizer = '';
         try {
-            const fertRes = await fetch('/api/predict-fertilizer', {
+            const fertRes = await window.apiFetch('/api/predict-fertilizer', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'x-user-id': 'local-user-id' },
+                headers: { 'Content-Type': 'application/json'},
                 body: JSON.stringify(data)
             });
             if(fertRes.ok) {
@@ -232,13 +232,12 @@ document.addEventListener('DOMContentLoaded', () => {
         async function saveToDB(finalPredictedYield, finalConfidence) {
             try {
                 const userStr = localStorage.getItem('agri_current_user');
-                const userId = userStr ? JSON.parse(userStr).id : 'local-user-id';
+                
 
-                await fetch('/api/predict', {
+                await window.apiFetch('/api/predict', {
                     method: 'POST',
                     headers: { 
-                        'Content-Type': 'application/json',
-                        'x-user-id': userId
+                        'Content-Type': 'application/json'
                     },
                     body: JSON.stringify({
                         cropType: data.cropType,
@@ -259,9 +258,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 
                 // If prediction is Highly Productive (> 3.0 yield), log to Healthy Crop DB for Dynamic Analytics!
                 if (parseFloat(finalPredictedYield) >= 3.0) {
-                    await fetch('/api/healthy-crop-log', {
+                    await window.apiFetch('/api/healthy-crop-log', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
+                        headers: { 'Content-Type': 'application/json'},
                         body: JSON.stringify({
                             cropType: data.cropType,
                             yieldAmount: parseFloat(finalPredictedYield),
@@ -309,13 +308,12 @@ Return ONLY a valid JSON object with EXACTLY these keys:
 Do not include \`\`\`json blocks or any other markdown/text.`;
 
             const userStr = localStorage.getItem('agri_current_user');
-            const userId = userStr ? JSON.parse(userStr).id : 'local-user-id';
+            
 
-            const response = await fetch('/api/generate-yield-report', {
+            const response = await window.apiFetch('/api/generate-yield-report', {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json',
-                    'x-user-id': userId
+                    'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({ prompt: prompt })
             });
@@ -543,13 +541,12 @@ Act according to these advanced rules. Provide an actionable, encouraging respon
             while (currentRetry < maxRetries) {
                 document.getElementById(typingId).innerText = currentRetry > 0 ? "Network is busy, retrying consultation..." : "...";
                 const userStr = localStorage.getItem('agri_current_user');
-                const userId = userStr ? JSON.parse(userStr).id : 'local-user-id';
                 
-                const response = await fetch('/api/consultation-chat', {
+                
+                const response = await window.apiFetch('/api/consultation-chat', {
                     method: 'POST',
                     headers: { 
-                        'Content-Type': 'application/json',
-                        'x-user-id': userId
+                        'Content-Type': 'application/json'
                     },
                     body: JSON.stringify({ parts: parts })
                 });

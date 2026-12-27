@@ -57,7 +57,7 @@ function initSidebar() {
 
     // Static Bottom links
     html += `
-        <a href="#" onclick="if(window.logout) window.logout(); else { localStorage.removeItem('agri_current_user'); window.location.href='/login.html'; } return false;" style="color:var(--muted)">🚪 Logout</a>
+        <a href="#" onclick="if(window.logout){window.logout();}else if(window.apiFetch){window.apiFetch('/api/auth/logout',{method:'POST',skipAuthRedirect:true}).finally(function(){localStorage.removeItem('agri_current_user');window.location.href='/login.html';});}else{localStorage.removeItem('agri_current_user');window.location.href='/login.html';} return false;" style="color:var(--muted)">🚪 Logout</a>
     `;
 
     sidebarNav.innerHTML = html;

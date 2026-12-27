@@ -2,6 +2,7 @@
 <html lang="en">
 
 <head>
+    <script src="/js/api-config.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Spray Planning (AI) — AgriPredict</title>
@@ -845,13 +846,13 @@
     
     // Global variable for storing loaded zone data to export
     // Use Node backend proxies instead of directly calling ML server
-    const API_URL = "/api/ml";
+    const API_URL = (window.API_BASE_URL || "") + "/api/ml";
 
     // Check API status
     async function checkAPI() {
       const statusPill = document.getElementById("api-status");
       try {
-        const r = await fetch(`${API_URL}/health`, { signal: AbortSignal.timeout(3000) });
+        const r = await fetch(`${API_URL}/health`, { signal: AbortSignal.timeout(65000) });
         if(r.ok) {
           statusPill.className = "status-pill live";
           statusPill.style.color = "var(--accent)";

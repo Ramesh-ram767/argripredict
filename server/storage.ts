@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import {
   users,
   crops,
@@ -6,6 +7,7 @@ import {
   chats,
   weather,
   type User,
+  type SafeUser,
   type UpsertUser,
   type InsertCrop,
   type Crop,
@@ -42,114 +44,72 @@ import {
   type FfSeed,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 
-export interface IStorage {
-  // User operations - mandatory for Replit Auth
-  getUser(id: string): Promise<User | undefined>;
-  upsertUser(user: UpsertUser): Promise<User>;
-
-  // Crop operations
-  createCrop(crop: InsertCrop): Promise<Crop>;
-  getCropsByUserId(userId: string): Promise<Crop[]>;
-  getCropById(id: string): Promise<Crop | undefined>;
-
-  // Prediction operations
-  createPrediction(prediction: InsertPrediction): Promise<Prediction>;
-  getPredictionsByUserId(userId: string): Promise<Prediction[]>;
-  getPredictionsByCropId(cropId: string): Promise<Prediction[]>;
-
-  // Recommendation operations
-  createRecommendation(recommendation: InsertRecommendation): Promise<Recommendation>;
-  getRecommendationsByCropId(cropId: string): Promise<Recommendation[]>;
-
-  // Chat operations
-  createChat(chat: InsertChat): Promise<Chat>;
-  getChatsByUserId(userId: string): Promise<Chat[]>;
-
-  // Weather operations
-  getWeatherByDistrict(district: string): Promise<Weather | undefined>;
-
-  // Problem operations
-  createProblem(problem: InsertProblem): Promise<Problem>;
-  getProblems(): Promise<Problem[]>;
-  getProblemsByUserId(userId: string): Promise<Problem[]>;
-  getProblemById(id: string): Promise<Problem | undefined>;
-  updateProblemStatus(id: string, status: string): Promise<Problem | undefined>;
-
-  // Solution operations
-  createSolution(solution: InsertSolution): Promise<Solution>;
-  getSolutionsByProblemId(problemId: string): Promise<Solution[]>;
-  getSolutionsByGuiderId(guiderId: string): Promise<Solution[]>;
-
-  // Message operations
-  createMessage(message: InsertMessage): Promise<Message>;
-  getMessages(): Promise<Message[]>;
-
-  // Admin operations
-  getAllUsers(): Promise<User[]>;
-  getAllPredictions(): Promise<Prediction[]>;
-
-  // Healthy Crop Data operations
-  logHealthyCrop(data: InsertHealthyCropData): Promise<HealthyCropData>;
-  getAllHealthyCrops(): Promise<HealthyCropData[]>;
-
-  // Marketplace operations
-  createCropListing(listing: InsertCropListing): Promise<CropListing>;
-  getAllCropListings(): Promise<CropListing[]>;
-  getCropListingsByUserId(userId: string): Promise<CropListing[]>;
-  updateCropListing(id: string, data: Partial<InsertCropListing>): Promise<CropListing | undefined>;
-  deleteCropListing(id: string): Promise<void>;
-
-  createAgriTool(tool: InsertAgriTool): Promise<AgriTool>;
-  getAllAgriTools(): Promise<AgriTool[]>;
-  getAgriToolsByUserId(userId: string): Promise<AgriTool[]>;
-  updateAgriTool(id: string, data: Partial<InsertAgriTool>): Promise<AgriTool | undefined>;
-  deleteAgriTool(id: string): Promise<void>;
-
-  createAnimalListing(animal: InsertAnimalListing): Promise<AnimalListing>;
-  getAllAnimalListings(): Promise<AnimalListing[]>;
-  getAnimalListingsByUserId(userId: string): Promise<AnimalListing[]>;
-  updateAnimalListing(id: string, data: Partial<InsertAnimalListing>): Promise<AnimalListing | undefined>;
-  deleteAnimalListing(id: string): Promise<void>;
-
-  createFfSeed(seed: InsertFfSeed): Promise<FfSeed>;
-  getAllFfSeeds(): Promise<FfSeed[]>;
-
-  // Custom limit operation
-  enforcePredictionLimit(userId: string, limit: number): Promise<void>;
+export function toSafeUser(user: User): SafeUser {
+  const { passwordHash: _ph, failedLoginAttempts: _fl, lockedUntil: _lu, ...safe } = user;
+  return safe;
 }
 
-export class DatabaseStorage implements IStorage {
+export class DatabaseStorage {
+  toSafeUser(user: User): SafeUser {
+    return toSafeUser(user);
+  }
+
   // User operations
   async getUser(id: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
     return user;
   }
 
-  async upsertUser(userData: UpsertUser): Promise<User> {
-    const id = userData.id || crypto.randomUUID();
-    await db
-      .insert(users)
-      .values({ ...userData, id })
-      .onDuplicateKeyUpdate({
-        set: {
-          firstName: userData.firstName,
-          lastName: userData.lastName,
-          phone: userData.phone,
-          age: userData.age,
-          address: userData.address,
-          profileImageUrl: userData.profileImageUrl,
-          role: userData.role,
-          language: userData.language,
-          testPassed: userData.testPassed,
-          testAttempts: userData.testAttempts,
-          lastTestDate: userData.lastTestDate,
-          updatedAt: new Date(),
-        },
-      });
-    const [user] = await db.select().from(users).where(eq(users.id, id));
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const normalized = email.trim().toLowerCase();
+    const [user] = await db.select().from(users).where(eq(users.email, normalized));
     return user;
+  }
+
+  async createUser(userData: Omit<UpsertUser, "id"> & { id?: string }): Promise<User> {
+    const id = userData.id || crypto.randomUUID();
+    const email = userData.email.trim().toLowerCase();
+    await db.insert(users).values({ ...userData, id, email });
+    const [created] = await db.select().from(users).where(eq(users.id, id));
+    return created;
+  }
+
+  async updateUser(id: string, data: Partial<UpsertUser>): Promise<User | undefined> {
+    await db
+      .update(users)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(users.id, id));
+    return this.getUser(id);
+  }
+
+  /**
+   * Safe upsert: explicit lookup by id or normalized email avoids TiDB multi-unique
+   * ON DUPLICATE KEY UPDATE pitfalls and prevents returning undefined on conflicts.
+   */
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const existingById = userData.id ? await this.getUser(userData.id) : undefined;
+    const existing = existingById ?? (userData.email ? await this.getUserByEmail(userData.email) : undefined);
+
+    if (existing) {
+      const updated = await this.updateUser(existing.id, {
+        firstName: userData.firstName ?? existing.firstName,
+        lastName: userData.lastName ?? existing.lastName,
+        phone: userData.phone !== undefined ? userData.phone : existing.phone,
+        age: userData.age !== undefined ? userData.age : existing.age,
+        address: userData.address !== undefined ? userData.address : existing.address,
+        avatarUrl: userData.avatarUrl !== undefined ? userData.avatarUrl : existing.avatarUrl,
+        role: userData.role ?? existing.role,
+        language: userData.language ?? existing.language,
+        testPassed: userData.testPassed !== undefined ? userData.testPassed : existing.testPassed,
+        testAttempts: userData.testAttempts !== undefined ? userData.testAttempts : existing.testAttempts,
+        lastTestDate: userData.lastTestDate !== undefined ? userData.lastTestDate : existing.lastTestDate,
+      });
+      return updated!;
+    }
+
+    return this.createUser(userData);
   }
 
   // Crop operations
@@ -188,7 +148,6 @@ export class DatabaseStorage implements IStorage {
   async enforcePredictionLimit(userId: string, limit: number): Promise<void> {
     const userPredictions = await this.getPredictionsByUserId(userId);
     if (userPredictions.length > limit) {
-      // Keep only the newest 'limit' items. The array is already ordered by descending createdAt
       const excessPredictions = userPredictions.slice(limit);
       for (const p of excessPredictions) {
         await db.delete(predictions).where(eq(predictions.id, p.id));
@@ -280,9 +239,14 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(messages).orderBy(desc(messages.createdAt));
   }
 
-  // Admin operations
+  // Admin operations (never return password hashes!)
   async getAllUsers(): Promise<User[]> {
     return await db.select().from(users).orderBy(desc(users.createdAt));
+  }
+
+  async getAllSafeUsers(): Promise<SafeUser[]> {
+    const rows = await this.getAllUsers();
+    return rows.map(toSafeUser);
   }
 
   async getAllPredictions(): Promise<Prediction[]> {
@@ -309,6 +273,11 @@ export class DatabaseStorage implements IStorage {
     return newListing;
   }
 
+  async getCropListingById(id: string): Promise<CropListing | undefined> {
+    const [listing] = await db.select().from(cropListings).where(eq(cropListings.id, id));
+    return listing;
+  }
+
   async getAllCropListings(): Promise<CropListing[]> {
     return await db.select().from(cropListings).where(eq(cropListings.status, "active")).orderBy(desc(cropListings.createdAt));
   }
@@ -319,8 +288,7 @@ export class DatabaseStorage implements IStorage {
 
   async updateCropListing(id: string, data: Partial<InsertCropListing>): Promise<CropListing | undefined> {
     await db.update(cropListings).set(data).where(eq(cropListings.id, id));
-    const [listing] = await db.select().from(cropListings).where(eq(cropListings.id, id));
-    return listing;
+    return this.getCropListingById(id);
   }
 
   async deleteCropListing(id: string): Promise<void> {
@@ -334,6 +302,11 @@ export class DatabaseStorage implements IStorage {
     return newTool;
   }
 
+  async getAgriToolById(id: string): Promise<AgriTool | undefined> {
+    const [tool] = await db.select().from(agriTools).where(eq(agriTools.id, id));
+    return tool;
+  }
+
   async getAllAgriTools(): Promise<AgriTool[]> {
     return await db.select().from(agriTools).where(eq(agriTools.status, "active")).orderBy(desc(agriTools.createdAt));
   }
@@ -344,8 +317,7 @@ export class DatabaseStorage implements IStorage {
 
   async updateAgriTool(id: string, data: Partial<InsertAgriTool>): Promise<AgriTool | undefined> {
     await db.update(agriTools).set(data).where(eq(agriTools.id, id));
-    const [tool] = await db.select().from(agriTools).where(eq(agriTools.id, id));
-    return tool;
+    return this.getAgriToolById(id);
   }
 
   async deleteAgriTool(id: string): Promise<void> {
@@ -359,6 +331,11 @@ export class DatabaseStorage implements IStorage {
     return newAnimal;
   }
 
+  async getAnimalListingById(id: string): Promise<AnimalListing | undefined> {
+    const [animal] = await db.select().from(animalListings).where(eq(animalListings.id, id));
+    return animal;
+  }
+
   async getAllAnimalListings(): Promise<AnimalListing[]> {
     return await db.select().from(animalListings).where(eq(animalListings.status, "active")).orderBy(desc(animalListings.createdAt));
   }
@@ -369,8 +346,7 @@ export class DatabaseStorage implements IStorage {
 
   async updateAnimalListing(id: string, data: Partial<InsertAnimalListing>): Promise<AnimalListing | undefined> {
     await db.update(animalListings).set(data).where(eq(animalListings.id, id));
-    const [animal] = await db.select().from(animalListings).where(eq(animalListings.id, id));
-    return animal;
+    return this.getAnimalListingById(id);
   }
 
   async deleteAnimalListing(id: string): Promise<void> {

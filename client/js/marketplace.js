@@ -8,36 +8,13 @@ function switchTab(tabId) {
 
 // Ensure auth token is present (Supports both MVP LocalStorage and Firebase)
 async function fetchWithAuth(url, options = {}) {
-    const userStr = localStorage.getItem('agri_current_user');
-    
-    // MVP Mock Auth check
-    if (userStr) {
-        const user = JSON.parse(userStr);
-        const headers = {
-            'Content-Type': 'application/json',
-            'x-user-id': user.id
-        };
-        return fetch(url, { ...options, headers: { ...headers, ...(options.headers || {}) } });
-    }
-
-    // Firebase check
-    if (!window.currentUser && !userStr) {
-        alert("Please login first.");
-        return null;
-    }
-
-    const token = await window.currentUser.getIdToken();
-    const headers = {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
-    };
-    return fetch(url, { ...options, headers: { ...headers, ...(options.headers || {}) } });
+    return window.apiFetch(url, options);
 }
 
 // 1. CROPS MODULE
 async function loadCrops() {
     try {
-        const res = await fetch('/api/marketplace/crops');
+        const res = await window.apiFetch('/api/marketplace/crops');
         if(!res.ok) throw new Error("Failed");
         const data = await res.json();
         const container = document.getElementById('crop-listings');
@@ -80,7 +57,7 @@ document.getElementById('form-crop').addEventListener('submit', async (e) => {
         phone: document.getElementById('c-phone').value,
         notes: ""
     };
-    const res = await fetchWithAuth('/api/marketplace/crops', { method: 'POST', body: JSON.stringify(payload) });
+    const res = await fetchWithAuth('/api/marketplace/crops', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     if(res && res.ok) {
         if(window.showToast) window.showToast("Crop listed successfully!", "success");
         else alert("Listing published successfully!");
@@ -93,7 +70,7 @@ document.getElementById('form-crop').addEventListener('submit', async (e) => {
 // 2. AGRI TOOLS MODULE
 async function loadTools() {
     try {
-        const res = await fetch('/api/marketplace/tools');
+        const res = await window.apiFetch('/api/marketplace/tools');
         if(!res.ok) throw new Error();
         const data = await res.json();
         const container = document.getElementById('tool-listings');
@@ -132,7 +109,7 @@ document.getElementById('form-tool').addEventListener('submit', async (e) => {
         phone: document.getElementById('t-phone').value,
         availability: "Available"
     };
-    const res = await fetchWithAuth('/api/marketplace/tools', { method: 'POST', body: JSON.stringify(payload) });
+    const res = await fetchWithAuth('/api/marketplace/tools', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     if(res && res.ok) {
         if(window.showToast) window.showToast("Tool published successfully!", "success");
         else alert("Tool published!");
@@ -145,7 +122,7 @@ document.getElementById('form-tool').addEventListener('submit', async (e) => {
 // 3. ANIMAL MODULE
 async function loadAnimals() {
     try {
-        const res = await fetch('/api/marketplace/animals');
+        const res = await window.apiFetch('/api/marketplace/animals');
         if(!res.ok) throw new Error();
         const data = await res.json();
         const container = document.getElementById('animal-listings');
@@ -187,7 +164,7 @@ document.getElementById('form-animal').addEventListener('submit', async (e) => {
         sellerName: document.getElementById('a-caller').value,
         phone: document.getElementById('a-phone').value
     };
-    const res = await fetchWithAuth('/api/marketplace/animals', { method: 'POST', body: JSON.stringify(payload) });
+    const res = await fetchWithAuth('/api/marketplace/animals', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     if(res && res.ok) {
         if(window.showToast) window.showToast("Livestock published successfully!", "success");
         else alert("Livestock published!");
@@ -203,7 +180,7 @@ window.fetchMandiPrices = async function() {
     const container = document.getElementById('mandi-results');
     container.innerHTML = 'Loading real-time prices...';
     try {
-        const response = await fetch(`/api/market-prices/realtime?crop=${crop}`);
+        const response = await window.apiFetch(`/api/market-prices/realtime?crop=${crop}`);
         if(response.ok) {
             const data = await response.json();
             container.innerHTML = '';
@@ -245,6 +222,7 @@ async function triggerReminder(sellerId, itemName, sellerPhone) {
     // Non-blocking call to reminder API
     fetchWithAuth('/api/marketplace/contact-reminder', {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sellerId, buyerName, itemName, sellerPhone })
     }).catch(e => console.warn("Reminder silent failure", e));
 }

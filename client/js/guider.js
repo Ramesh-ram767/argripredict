@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
         const user = JSON.parse(userStr);
         // Fetch fresh user data to check test status
-        const res = await fetch('/api/auth/user', { headers: { 'x-user-id': user.id } });
+        const res = await window.apiFetch('/api/auth/user', { headers: {} });
         if (res.ok) {
             const freshUser = await res.json();
             localStorage.setItem('agri_current_user', JSON.stringify(freshUser));
@@ -41,8 +41,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             const userId = userStr ? JSON.parse(userStr).id : '';
 
             // This hits the GET /api/problems which returns ALL problems for the guider
-            const res = await fetch('/api/problems', {
-                headers: { 'x-user-id': userId }
+            const res = await window.apiFetch('/api/problems', {
+                headers: {}
             });
 
             if (res.ok) {
@@ -134,11 +134,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const userStr = localStorage.getItem('agri_current_user');
                     const guiderId = userStr ? JSON.parse(userStr).id : '';
 
-                    const res = await fetch(`/api/problems/${problemId}/solutions`, {
+                    const res = await window.apiFetch(`/api/problems/${problemId}/solutions`, {
                         method: 'POST',
                         headers: {
-                            'Content-Type': 'application/json',
-                            'x-user-id': guiderId
+                            'Content-Type': 'application/json'
                         },
                         body: JSON.stringify({
                             solutionText: textInput.value,
@@ -178,8 +177,8 @@ window.loadSolutions = async function(problemId, btnElement) {
     try {
         const userStr = localStorage.getItem('agri_current_user');
         const userId = userStr ? JSON.parse(userStr).id : '';
-        const res = await fetch(`/api/problems/${problemId}/solutions`, {
-            headers: { 'x-user-id': userId }
+        const res = await window.apiFetch(`/api/problems/${problemId}/solutions`, {
+            headers: {}
         });
         
         if (res.ok) {

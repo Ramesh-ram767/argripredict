@@ -136,7 +136,7 @@ async function handleSubmit(btn) {
   btn.disabled = true;
 
   try {
-    const res = await fetch('/api/messages', {
+    const res = await window.apiFetch('/api/messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)

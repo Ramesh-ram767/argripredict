@@ -10,7 +10,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     try {
         // Fetch the dynamically evaluated DB Dashboard Data
-        const response = await fetch('/api/analytics/data-dynamic');
+        const response = await window.apiFetch('/api/analytics/data-dynamic');
         if (!response.ok) {
             throw new Error('Failed to fetch analytics data');
         }
@@ -142,7 +142,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Download Report Button Action
     document.getElementById('download-report-btn').addEventListener('click', async () => {
         try {
-            const res = await fetch('/api/analytics/report');
+            const res = await window.apiFetch('/api/analytics/report');
             const blob = await res.blob();
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement('a');

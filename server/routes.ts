@@ -1,9 +1,26 @@
 import type { Express } from "express";
+import type session from "express-session";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
-import { insertCropSchema, insertPredictionSchema, insertRecommendationSchema, insertChatSchema, insertProblemSchema, insertSolutionSchema, insertMessageSchema, insertHealthyCropDataSchema, solutions, insertCropListingSchema, insertAgriToolSchema, insertAnimalListingSchema, insertFfSeedSchema, pmfbyApplications } from "@shared/schema";
-import { ZodError } from "zod";
+import {
+  setupAuth,
+  isAuthenticated,
+  getAuthenticatedUserId,
+  requireRole,
+  isOwnerOrAdmin,
+  revokeAllUserSessions,
+  type AuthenticatedRequest,
+} from "./replitAuth";
+import {
+  hashPassword,
+  verifyPassword,
+  validatePasswordStrength,
+  getDummyHash,
+} from "./security/password";
+import { ensureCsrfToken } from "./security/csrf";
+import { createRateLimiter } from "./security/rateLimit";
+import { insertCropSchema, insertPredictionSchema, insertRecommendationSchema, insertChatSchema, insertProblemSchema, insertSolutionSchema, insertMessageSchema, insertHealthyCropDataSchema, solutions, insertCropListingSchema, insertAgriToolSchema, insertAnimalListingSchema, insertFfSeedSchema, insertPmfbyApplicationSchema, pmfbyApplications } from "@shared/schema";
+import { z, ZodError } from "zod";
 import fs from "fs/promises";
 import path from "path";
 import { db } from "./db";
@@ -13,6 +30,101 @@ import util from "util";
 import twilio from "twilio";
 
 const execAsync = util.promisify(exec);
+
+function escapeXml(input: unknown): string {
+  return String(input ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+function normalizePhoneNumber(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const cleaned = raw.trim().replace(/[\s\-()]/g, "");
+  if (/^[6-9]\d{9}$/.test(cleaned)) return `+91${cleaned}`;
+  if (/^\+[1-9]\d{7,14}$/.test(cleaned)) return cleaned;
+  return null;
+}
+
+function maskPhone(phone: string): string {
+  if (phone.length <= 4) return "****";
+  return `${"*".repeat(phone.length - 4)}${phone.slice(-4)}`;
+}
+
+const allowedMarketplaceStatus = z.enum(["active", "sold", "inactive", "rented"]);
+
+const updateCropListingSchema = z.object({
+  cropName: z.string().trim().min(1).max(150).optional(),
+  category: z.string().trim().min(1).max(100).optional(),
+  quantity: z.number().finite().positive().max(1_000_000).optional(),
+  unit: z.string().trim().min(1).max(50).optional(),
+  pricePerUnit: z.number().finite().nonnegative().max(10_000_000).optional(),
+  state: z.string().trim().min(1).max(100).optional(),
+  district: z.string().trim().min(1).max(100).optional(),
+  location: z.string().trim().min(1).max(500).optional(),
+  sellerName: z.string().trim().min(1).max(150).optional(),
+  phone: z.string().trim().min(7).max(50).optional(),
+  notes: z.string().max(1000).nullable().optional(),
+  status: allowedMarketplaceStatus.optional(),
+}).strict();
+
+const updateAgriToolSchema = z.object({
+  toolName: z.string().trim().min(1).max(150).optional(),
+  category: z.string().trim().min(1).max(100).optional(),
+  rentPricePerDay: z.number().finite().nonnegative().max(10_000_000).optional(),
+  salePrice: z.number().finite().nonnegative().max(100_000_000).optional(),
+  state: z.string().trim().min(1).max(100).optional(),
+  district: z.string().trim().min(1).max(100).optional(),
+  ownerName: z.string().trim().min(1).max(150).optional(),
+  phone: z.string().trim().min(7).max(50).optional(),
+  availability: z.string().trim().min(1).max(50).optional(),
+  status: allowedMarketplaceStatus.optional(),
+}).strict();
+
+const updateAnimalListingSchema = z.object({
+  animalType: z.string().trim().min(1).max(100).optional(),
+  breed: z.string().trim().min(1).max(100).optional(),
+  age: z.string().trim().min(1).max(50).optional(),
+  price: z.number().finite().nonnegative().max(10_000_000).optional(),
+  healthStatus: z.string().trim().min(1).max(100).optional(),
+  vaccinated: z.boolean().optional(),
+  state: z.string().trim().min(1).max(100).optional(),
+  district: z.string().trim().min(1).max(100).optional(),
+  sellerName: z.string().trim().min(1).max(150).optional(),
+  phone: z.string().trim().min(7).max(50).optional(),
+  status: allowedMarketplaceStatus.optional(),
+}).strict();
+
+const contactReminderSchema = z.object({
+  listingType: z.enum(["crops", "tools", "animals"]).optional(),
+  listingId: z.string().trim().min(1).max(64).optional(),
+  sellerId: z.string().trim().max(64).optional(),
+  buyerName: z.string().trim().min(1).max(100),
+  itemName: z.string().trim().min(1).max(150),
+  sellerPhone: z.string().trim().max(30).optional(),
+});
+
+const insuranceApplySchema = insertPmfbyApplicationSchema
+  .pick({
+    name: true,
+    mobile: true,
+    state: true,
+    district: true,
+    cropType: true,
+    season: true,
+    bankDetails: true,
+  })
+  .extend({
+    name: z.string().trim().min(1).max(150),
+    mobile: z.string().trim().regex(/^(\+?91)?[6-9]\d{9}$/, "Invalid mobile number"),
+    state: z.string().trim().min(1).max(100),
+    district: z.string().trim().min(1).max(100),
+    cropType: z.string().trim().min(1).max(100),
+    season: z.string().trim().min(1).max(20),
+    bankDetails: z.string().trim().max(255).nullable().optional(),
+  });
 
 function pesticideDecision(temp: number, wind: number, rain: number): string {
   if (rain > 60) return "DO NOT SPRAY";
@@ -34,25 +146,14 @@ async function loadChatbotData() {
   }
 }
 
-export async function registerRoutes(app: Express): Promise<Server> {
+export async function registerRoutes(
+  app: Express,
+  options?: { allowedOrigins?: string[]; sessionStore?: session.Store },
+): Promise<Server> {
   // Load chatbot data on startup
   await loadChatbotData();
 
-  // [NEW] Ensure local test user exists to prevent SQL Foreign Key errors on anonymous predictions
-  try {
-    const existing = await storage.getUser("local-user-id");
-    if (!existing) {
-      await storage.upsertUser({
-        id: "local-user-id",
-        email: "test@harvestmind.local",
-        firstName: "Guest",
-        lastName: "Farmer",
-        role: "farmer",
-      });
-      console.log("Seeded local-user-id for anonymous UI testing.");
-    }
-  } catch (e) { }
-
+  // Disable legacy key-file routes unconditionally
   app.get('/api/settings/keys', async (_req, res) => {
     res.status(410).json({ error: "API keys are managed exclusively via server environment variables." });
   });
@@ -61,81 +162,395 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.status(410).json({ error: "API keys are managed exclusively via server environment variables." });
   });
 
-  // Auth middleware
-  await setupAuth(app);
+  // Persistent session + CSRF auth middleware (no dev bypass in production)
+  setupAuth(app, { allowedOrigins: options?.allowedOrigins, store: options?.sessionStore });
 
-  // Auth routes
-  app.post('/api/auth/register', async (req, res) => {
+  // Rate limiters
+  const loginLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 5,
+    keyGenerator: (req) => `${req.ip || "unknown"}:${String(req.body?.email || "").trim().toLowerCase()}`,
+    message: "Too many login attempts. Please wait 15 minutes.",
+  });
+  const registerLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    message: "Too many registration attempts. Please try again later.",
+  });
+  const aiProxyLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 20,
+    message: "AI request limit reached. Please wait before retrying.",
+  });
+  const soilProxyLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 30,
+    message: "Soil data request limit reached. Please try again later.",
+  });
+  const mlProxyLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 20,
+    message: "ML analysis limit reached. Please wait before retrying.",
+  });
+  const examSubmitLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    message: "Too many exam submissions. Please try again later.",
+  });
+  const smsReminderLimiter = createRateLimiter({
+    windowMs: 60 * 60 * 1000,
+    max: 5,
+    keyGenerator: (req) => `sms:${(req as AuthenticatedRequest).authUser?.id || req.ip || "unknown"}`,
+    message: "SMS/Voice reminder limit reached. Please wait before sending more alerts.",
+  });
+  const contactMessageLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 5,
+    message: "Too many contact messages submitted. Please wait before retrying.",
+  });
+  const marketPricesLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 30,
+    message: "Market price lookup limit reached. Please try again later.",
+  });
+
+  const FALLBACK_GUIDER_QUESTIONS = [
+    { id: 1, question: "Which of the following is considered the ideal NPK ratio for general crop growth?", options: ["10:10:10", "4:2:1", "1:2:4", "20:5:5"], answerIndex: 1 },
+    { id: 2, question: "What is the primary sign of Nitrogen deficiency in plants?", options: ["Purple leaves", "Yellowing of older leaves (Chlorosis)", "Curled leaf edges", "White powdery mildew on stems"], answerIndex: 1 },
+    { id: 3, question: "Which irrigation method is generally the most water-efficient?", options: ["Flood irrigation", "Sprinkler irrigation", "Drip irrigation", "Furrow irrigation"], answerIndex: 2 },
+    { id: 4, question: "What does soil pH primarily affect?", options: ["The color of the soil", "The availability of nutrients to plant roots", "The temperature of the soil", "The number of earthworms"], answerIndex: 1 },
+    { id: 5, question: "Which of these is a common organic method for pest control?", options: ["Applying Glyphosate", "Using Neem Oil extract", "Tilling the soil deeply", "Applying synthetic Urea"], answerIndex: 1 },
+  ];
+
+  // CSRF / Session bootstrap
+  app.get('/api/auth/csrf', (req, res) => {
+    const csrfToken = ensureCsrfToken(req);
+    res.json({ csrfToken });
+  });
+
+  app.get('/api/auth/me', isAuthenticated, (req: AuthenticatedRequest, res) => {
+    const csrfToken = ensureCsrfToken(req);
+    res.json({ user: req.authUser, csrfToken });
+  });
+
+  // Fresh registration — ALWAYS forces role='farmer', scrypt hash, regenerates session
+  app.post('/api/auth/register', registerLimiter, async (req, res) => {
     try {
-      const { name, email, password, role } = req.body;
+      const rawName = String(req.body?.name || "").trim();
+      const rawEmail = String(req.body?.email || "").trim().toLowerCase();
+      const rawPassword = req.body?.password;
 
-      if (role === 'admin') {
-        return res.status(403).json({ message: "Admin registration is not allowed" });
+      if (!rawName || rawName.length > 150) {
+        return res.status(400).json({ message: "Valid name is required." });
+      }
+      if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail) || rawEmail.length > 255) {
+        return res.status(400).json({ message: "Valid email address is required." });
+      }
+      const pwError = validatePasswordStrength(rawPassword);
+      if (pwError) {
+        return res.status(400).json({ message: pwError });
       }
 
-      // In a real app we'd hash the password, but to show up in PopSQL easily for MVP:
-      const user = await storage.upsertUser({
-        id: crypto.randomUUID(),
-        email,
-        firstName: name.split(' ')[0] || name,
-        lastName: name.split(' ')[1] || '',
-        role: role || 'farmer',
-        profileImageUrl: password // Saving raw password here for MVP testing easily (NOT FOR PROD)
+      const existing = await storage.getUserByEmail(rawEmail);
+      if (existing) {
+        return res.status(409).json({ message: "An account with this email already exists." });
+      }
+
+      const passwordHash = await hashPassword(rawPassword);
+      const nameParts = rawName.split(/\s+/);
+      const firstName = nameParts[0] || rawName;
+      const lastName = nameParts.slice(1).join(" ");
+
+      // Never trust client-supplied role — always start as 'farmer'
+      const user = await storage.createUser({
+        email: rawEmail,
+        passwordHash,
+        firstName,
+        lastName,
+        role: "farmer",
+        status: "active",
       });
-      res.json(user);
+
+      const safeUser = storage.toSafeUser(user);
+      req.session.regenerate((regenErr) => {
+        if (regenErr) return res.status(500).json({ message: "Failed to initialize session." });
+        req.session.userId = user.id;
+        req.session.role = user.role;
+        req.session.issuedAt = Date.now();
+        const csrfToken = ensureCsrfToken(req);
+        req.session.save((saveErr) => {
+          if (saveErr) return res.status(500).json({ message: "Failed to persist session." });
+          return res.status(201).json({ ...safeUser, csrfToken });
+        });
+      });
     } catch (error) {
-      console.error("Error creating user:", error);
-      res.status(500).json({ message: "Failed to create user" });
+      console.error("[auth] register error:", (error as Error)?.message);
+      return res.status(500).json({ message: "Failed to create user." });
     }
   });
 
-  app.post('/api/auth/login', async (req, res) => {
+  // Secure login — scrypt + timingSafeEqual + lockout + session regeneration
+  app.post('/api/auth/login', loginLimiter, async (req, res) => {
     try {
-      const { email, password } = req.body;
+      const email = String(req.body?.email || "").trim().toLowerCase();
+      const password = req.body?.password;
+      if (!email || typeof password !== "string" || password.length === 0) {
+        return res.status(400).json({ message: "Email and password are required." });
+      }
 
-      // Legacy MVP check — hardcoded admin credentials removed; full scrypt + session overhaul pending Phase 2B approval
-      const users = await storage.getAllUsers();
-      const user = users.find(u => u.email === email && u.profileImageUrl === password);
-      if (user) {
-        res.json(user);
+      const user = await storage.getUserByEmail(email);
+      if (!user || user.status !== "active") {
+        await verifyPassword(password, await getDummyHash());
+        return res.status(401).json({ message: "Invalid email or password." });
+      }
+
+      if (user.lockedUntil && new Date(user.lockedUntil).getTime() > Date.now()) {
+        return res.status(423).json({ message: "Account temporarily locked. Please try again later." });
+      }
+
+      const ok = await verifyPassword(password, user.passwordHash);
+      if (!ok) {
+        const failures = (user.failedLoginAttempts || 0) + 1;
+        const lockedUntil = failures >= 5 ? new Date(Date.now() + 15 * 60 * 1000) : null;
+        await storage.updateUser(user.id, { failedLoginAttempts: failures, lockedUntil });
+        return res.status(401).json({ message: "Invalid email or password." });
+      }
+
+      if ((user.failedLoginAttempts || 0) > 0 || user.lockedUntil) {
+        await storage.updateUser(user.id, { failedLoginAttempts: 0, lockedUntil: null });
+      }
+
+      const safeUser = storage.toSafeUser(user);
+      req.session.regenerate((regenErr) => {
+        if (regenErr) return res.status(500).json({ message: "Failed to establish session." });
+        req.session.userId = user.id;
+        req.session.role = user.role;
+        req.session.issuedAt = Date.now();
+        const csrfToken = ensureCsrfToken(req);
+        req.session.save((saveErr) => {
+          if (saveErr) return res.status(500).json({ message: "Failed to save session." });
+          return res.json({ ...safeUser, csrfToken });
+        });
+      });
+    } catch (err) {
+      console.error("[auth] login error:", (err as Error)?.message);
+      return res.status(500).json({ message: "Login failed." });
+    }
+  });
+
+  // Logout — destroys persistent session row & clears cookie
+  app.post('/api/auth/logout', isAuthenticated, (req, res) => {
+    const isProd = process.env.NODE_ENV === "production";
+    req.session.destroy((err) => {
+      if (err) return res.status(500).json({ message: "Failed to destroy session." });
+      res.clearCookie("hm.sid", {
+        httpOnly: true,
+        secure: isProd,
+        sameSite: isProd ? "none" : "lax",
+        path: "/",
+      });
+      return res.json({ success: true });
+    });
+  });
+
+  // Dedicated password change
+  app.post('/api/auth/change-password', isAuthenticated, loginLimiter, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = getAuthenticatedUserId(req);
+      const { currentPassword, newPassword } = req.body || {};
+      const pwErr = validatePasswordStrength(newPassword);
+      if (pwErr) return res.status(400).json({ message: pwErr });
+
+      const user = await storage.getUser(userId);
+      if (!user) return res.status(404).json({ message: "User not found." });
+
+      const ok = await verifyPassword(currentPassword, user.passwordHash);
+      if (!ok) return res.status(401).json({ message: "Current password is incorrect." });
+
+      const passwordHash = await hashPassword(newPassword);
+      await storage.updateUser(userId, { passwordHash, failedLoginAttempts: 0, lockedUntil: null });
+
+      // Revoke all existing sessions for this user (prevents stolen sessions surviving password change)
+      await revokeAllUserSessions(userId);
+
+      // Re-establish a fresh current session & rotate CSRF token
+      return req.session.regenerate((regenErr) => {
+        if (regenErr) {
+          return res.status(500).json({ message: "Password updated, but session rotation failed. Please log in again." });
+        }
+        req.session.userId = user.id;
+        req.session.role = user.role;
+        req.session.issuedAt = Date.now();
+        const csrfToken = ensureCsrfToken(req);
+        return req.session.save((saveErr) => {
+          if (saveErr) {
+            return res.status(500).json({ message: "Password updated, please log in again." });
+          }
+          return res.json({ success: true, csrfToken });
+        });
+      });
+    } catch (err) {
+      console.error("[auth] change-password error:", (err as Error)?.message);
+      return res.status(500).json({ message: "Failed to update password." });
+    }
+  });
+
+  // Server-side Guider certification exam (Gemini key strictly on server; answers graded server-side)
+  app.post('/api/guider-test/questions', isAuthenticated, aiProxyLimiter, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = getAuthenticatedUserId(req);
+      const user = await storage.getUser(userId);
+      if (!user) return res.status(404).json({ message: "User not found." });
+
+      if (user.testAttempts >= 3 && user.lastTestDate) {
+        const diffDays = (Date.now() - new Date(user.lastTestDate).getTime()) / (1000 * 60 * 60 * 24);
+        if (diffDays < 30) {
+          return res.status(429).json({ error: "Monthly attempt limit reached. Try again after 30 days." });
+        }
+      }
+
+      let questions = FALLBACK_GUIDER_QUESTIONS;
+      const geminiKey = process.env.GEMINI_API_KEY;
+      if (geminiKey) {
+        try {
+          const prompt = `You are an Agricultural Science Examiner. Generate 5 multiple choice questions (MCQs) certifying an Agricultural Guider on Crop Management, Soil Health & Fertilizers, Irrigation Techniques, and Pest & Disease Control. Return a pure JSON array of 5 objects with keys: "question" (string), "options" (array of 4 strings), "answerIndex" (integer 0-3). No markdown.`;
+          const aiRes = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+              signal: AbortSignal.timeout(20_000),
+            },
+          );
+          if (aiRes.ok) {
+            const payload = await aiRes.json();
+            let text = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (typeof text === "string") {
+              text = text.replace(/```json/g, "").replace(/```/g, "").trim();
+              const parsed = JSON.parse(text);
+              if (
+                Array.isArray(parsed) &&
+                parsed.length === 5 &&
+                parsed.every(
+                  (q) =>
+                    typeof q?.question === "string" &&
+                    Array.isArray(q?.options) &&
+                    q.options.length === 4 &&
+                    Number.isInteger(q?.answerIndex) &&
+                    q.answerIndex >= 0 &&
+                    q.answerIndex <= 3,
+                )
+              ) {
+                questions = parsed.map((q, i) => ({
+                  id: i + 1,
+                  question: q.question,
+                  options: q.options,
+                  answerIndex: q.answerIndex,
+                }));
+              }
+            }
+          }
+        } catch (aiErr) {
+          console.warn("[guider-test] Gemini fallback used:", (aiErr as Error)?.message);
+        }
+      }
+
+      req.session.guiderExamAnswers = questions.map((q) => ({ id: q.id, answerIndex: q.answerIndex }));
+      return res.json({
+        questions: questions.map(({ id, question, options }) => ({ id, question, options })),
+        source: geminiKey ? "server_ai_or_fallback" : "fallback",
+      });
+    } catch (err) {
+      console.error("[guider-test] questions error:", (err as Error)?.message);
+      return res.status(500).json({ error: "Failed to prepare certification test." });
+    }
+  });
+
+  app.post('/api/guider-test/submit', isAuthenticated, examSubmitLimiter, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = getAuthenticatedUserId(req);
+      const user = await storage.getUser(userId);
+      if (!user) return res.status(404).json({ message: "User not found." });
+
+      const answerKey = req.session.guiderExamAnswers;
+      const submitted = req.body?.answers;
+      if (!Array.isArray(answerKey) || answerKey.length === 0) {
+        return res.status(400).json({ error: "No active exam session. Please reload the test." });
+      }
+      if (!submitted || typeof submitted !== "object") {
+        return res.status(400).json({ error: "Answers payload is required." });
+      }
+
+      let score = 0;
+      for (const item of answerKey) {
+        if (Number(submitted[String(item.id)]) === item.answerIndex) score++;
+      }
+      const percentage = Math.round((score / answerKey.length) * 100);
+      const passed = percentage >= 80;
+
+      delete req.session.guiderExamAnswers;
+      if (passed) {
+        await storage.updateUser(userId, { testPassed: true, testAttempts: 0, lastTestDate: new Date() });
       } else {
-        res.status(401).json({ message: "Invalid credentials" });
+        await storage.updateUser(userId, {
+          testAttempts: (user.testAttempts || 0) + 1,
+          lastTestDate: new Date(),
+        });
       }
+
+      return res.json({ passed, percentage, passingScore: 80 });
     } catch (err) {
-      res.status(500).json({ message: "Login failed" });
+      console.error("[guider-test] submit error:", (err as Error)?.message);
+      return res.status(500).json({ error: "Failed to grade exam." });
     }
   });
 
-  app.post('/api/auth/pass-test', async (req: any, res) => {
+  // Protected server-side Data.gov.in soil data proxy (replaces hardcoded client key)
+  app.get('/api/soil/gov-data', isAuthenticated, soilProxyLimiter, async (_req, res) => {
+    const govApiKey = process.env.GOV_API_KEY;
+    if (!govApiKey || govApiKey.length < 5) {
+      return res.status(503).json({ error: "Government soil data API is not configured on server." });
+    }
     try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
-      if (!userId) {
-        return res.status(401).json({ message: "Unauthorized" });
+      const resourceId = "9ef84268-d588-465a-a308-a864a43d0070";
+      const govUrl = `https://api.data.gov.in/resource/${resourceId}?api-key=${encodeURIComponent(govApiKey)}&format=json&limit=5`;
+      const govRes = await fetch(govUrl, { signal: AbortSignal.timeout(15_000) });
+      if (!govRes.ok) return res.status(502).json({ error: "Upstream government soil service unavailable." });
+      const data = await govRes.json();
+      if (!data?.records || data.records.length === 0) {
+        return res.status(502).json({ error: "No soil records returned from upstream service." });
       }
-
-      const user = await storage.getUser(userId);
-      if (!user) return res.status(404).json({ message: "User not found" });
-
-      await storage.upsertUser({ ...user, testPassed: true, testAttempts: 0 });
-      res.json({ message: "Test passed successfully" });
+      const rec = data.records[0];
+      const toNum = (v: unknown) => (v !== undefined && v !== null && Number.isFinite(Number(v)) ? Number(v) : null);
+      return res.json({
+        source: "data.gov.in",
+        nitrogen: toNum(rec.nitrogen ?? rec.n ?? rec.N),
+        phosphorus: toNum(rec.phosphorus ?? rec.p ?? rec.P),
+        potassium: toNum(rec.potassium ?? rec.k ?? rec.K),
+        district: rec.district || null,
+        state: rec.state || null,
+      });
     } catch (err) {
-      console.error(err);
-      res.status(500).json({ message: "Failed to update test status" });
+      console.error("[soil] gov-data error:", (err as Error)?.message);
+      return res.status(502).json({ error: "Failed to fetch government soil data." });
     }
   });
 
-  app.get('/api/auth/test-status', async (req: any, res) => {
-    try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
-      if (!userId) return res.status(401).json({ message: "Unauthorized" });
+  app.post('/api/auth/pass-test', isAuthenticated, (_req, res) => {
+    res.status(410).json({ error: "Use POST /api/guider-test/submit for server-side exam grading." });
+  });
 
+  app.get('/api/auth/test-status', isAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = getAuthenticatedUserId(req);
       const user = await storage.getUser(userId);
       if (!user) return res.status(404).json({ message: "User not found" });
 
-      res.json({ 
-        testPassed: user.testPassed, 
+      res.json({
+        testPassed: user.testPassed,
         testAttempts: user.testAttempts || 0,
-        lastTestDate: user.lastTestDate 
+        lastTestDate: user.lastTestDate,
       });
     } catch (err) {
       console.error(err);
@@ -143,124 +558,83 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/auth/fail-test', async (req: any, res) => {
-    try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
-      if (!userId) return res.status(401).json({ message: "Unauthorized" });
-
-      const user = await storage.getUser(userId);
-      if (!user) return res.status(404).json({ message: "User not found" });
-
-      const newAttempts = (user.testAttempts || 0) + 1;
-      await storage.upsertUser({ 
-        ...user, 
-        testAttempts: newAttempts, 
-        lastTestDate: new Date() 
-      });
-      res.json({ message: "Test attempt recorded", attempts: newAttempts });
-    } catch (err) {
-      console.error(err);
-      res.status(500).json({ message: "Failed to record test failure" });
-    }
+  app.post('/api/auth/fail-test', isAuthenticated, (_req, res) => {
+    res.status(410).json({ error: "Use POST /api/guider-test/submit for server-side exam grading." });
   });
 
-  app.get('/api/guider/stats', async (req: any, res) => {
+  app.get('/api/guider/stats', isAuthenticated, requireRole("guider", "admin"), async (req: AuthenticatedRequest, res) => {
     try {
-      const guiderId = req.headers['x-user-id'] || req.user?.claims?.sub;
-      if (!guiderId) return res.status(401).json({ message: "Unauthorized" });
-
-      const solutions = await storage.getSolutionsByGuiderId(guiderId);
-      res.json({ problemsSolved: solutions.length, score: solutions.length });
+      const guiderId = getAuthenticatedUserId(req);
+      const userSolutions = await storage.getSolutionsByGuiderId(guiderId);
+      res.json({ problemsSolved: userSolutions.length, score: userSolutions.length });
     } catch (err) {
       console.error(err);
       res.status(500).json({ message: "Failed to fetch guider stats" });
     }
   });
 
-  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub || "local-user-id";
-      const user = await storage.getUser(userId);
-      res.json(user);
-    } catch (error) {
-      console.error("Error fetching user:", error);
-      res.status(500).json({ message: "Failed to fetch user" });
-    }
+  app.get('/api/auth/user', isAuthenticated, async (req: AuthenticatedRequest, res) => {
+    const csrfToken = ensureCsrfToken(req);
+    res.json({ ...req.authUser, csrfToken });
   });
 
-  app.put('/api/auth/user', isAuthenticated, async (req: any, res) => {
+  app.put('/api/auth/user', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub || "local-user-id";
+      const userId = getAuthenticatedUserId(req);
       const user = await storage.getUser(userId);
       if (!user) return res.status(404).json({ message: "User not found" });
 
-      const { firstName, lastName, phone, age, address, language, password } = req.body;
-      
-      let profileImageUrl = user.profileImageUrl;
-      if (password) {
-        profileImageUrl = password; // MVP storing password
+      if (req.body?.password !== undefined) {
+        return res.status(400).json({ message: "Use POST /api/auth/change-password to change password." });
+      }
+      if (req.body?.role !== undefined) {
+        return res.status(403).json({ message: "Role cannot be modified by user." });
       }
 
-      const updatedUser = await storage.upsertUser({
-         ...user,
-         firstName: firstName !== undefined ? firstName : user.firstName,
-         lastName: lastName !== undefined ? lastName : user.lastName,
-         phone: phone !== undefined ? phone : user.phone,
-         age: age !== undefined ? parseInt(age) : user.age,
-         address: address !== undefined ? address : user.address,
-         language: language !== undefined ? language : user.language,
-         profileImageUrl
+      const { firstName, lastName, phone, age, address, language } = req.body || {};
+      const parsedAge = age !== undefined && age !== "" ? Number.parseInt(String(age), 10) : user.age;
+
+      const updatedUser = await storage.updateUser(userId, {
+        firstName: typeof firstName === "string" && firstName.trim() ? firstName.trim() : user.firstName,
+        lastName: typeof lastName === "string" ? lastName.trim() : user.lastName,
+        phone: typeof phone === "string" ? phone.trim() : user.phone,
+        age: Number.isFinite(parsedAge as number) ? parsedAge : user.age,
+        address: typeof address === "string" ? address : user.address,
+        language: typeof language === "string" ? language : user.language,
       });
 
-      res.json(updatedUser);
+      res.json(updatedUser ? storage.toSafeUser(updatedUser) : null);
     } catch (error) {
       console.error("Error updating user:", error);
       res.status(500).json({ message: "Failed to update user profile" });
     }
   });
 
-  // Admin Data Routes
-  app.get("/api/admin/users", isAuthenticated, async (req: any, res) => {
+  // Admin Data Routes (DB-verified admin RBAC only — zero hardcoded admin bypass)
+  app.get("/api/admin/users", isAuthenticated, requireRole("admin"), async (_req, res) => {
     try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
-      if (!userId) return res.status(401).json({ message: "Unauthorized" });
-      
-      const user = await storage.getUser(userId);
-      // For MVP, if it's the hardcoded admin, user might not be in DB. Let's check role from hardcoded or DB.
-      // Wait, hardcoded admin logs in but isn't stored in DB! So getUser(userId) will fail for hardcoded admin!
-      // The admin id is 'hardcoded-admin-id'. Let's add a special check.
-      if (userId === 'hardcoded-admin-id' || (user && user.role === 'admin')) {
-        const users = await storage.getAllUsers();
-        return res.json(users);
-      }
-      return res.status(403).json({ message: "Forbidden" });
+      const safeUsers = await storage.getAllSafeUsers();
+      return res.json(safeUsers);
     } catch (error) {
       console.error("Error fetching admin users:", error);
-      res.status(500).json({ message: "Failed to fetch users" });
+      return res.status(500).json({ message: "Failed to fetch users" });
     }
   });
 
-  app.get("/api/admin/predictions", isAuthenticated, async (req: any, res) => {
+  app.get("/api/admin/predictions", isAuthenticated, requireRole("admin"), async (_req, res) => {
     try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
-      if (!userId) return res.status(401).json({ message: "Unauthorized" });
-      
-      const user = await storage.getUser(userId);
-      if (userId === 'hardcoded-admin-id' || (user && user.role === 'admin')) {
-        const predictions = await storage.getAllPredictions();
-        return res.json(predictions);
-      }
-      return res.status(403).json({ message: "Forbidden" });
+      const allPredictions = await storage.getAllPredictions();
+      return res.json(allPredictions);
     } catch (error) {
       console.error("Error fetching admin predictions:", error);
-      res.status(500).json({ message: "Failed to fetch predictions" });
+      return res.status(500).json({ message: "Failed to fetch predictions" });
     }
   });
 
   // Crop routes
   app.post("/api/crops", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
+      const userId = getAuthenticatedUserId(req);
       const cropData = insertCropSchema.parse({ ...req.body, userId });
       const crop = await storage.createCrop(cropData);
       res.json(crop);
@@ -275,7 +649,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/crops", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
+      const userId = getAuthenticatedUserId(req);
       const crops = await storage.getCropsByUserId(userId);
       res.json(crops);
     } catch (error) {
@@ -289,7 +663,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Analytics Report Generation
   app.get("/api/analytics/report", async (req, res) => {
     try {
-      const dataStr = await fs.readFile(path.join(process.cwd(), 'public', 'analytics_data.json'), 'utf-8');
+      const dataStr = await fs.readFile(path.join(process.cwd(), 'client', 'analytics_data.json'), 'utf-8');
       const data = JSON.parse(dataStr);
       
       const reportContent = `🌱 Agricultural Yield Prediction — XGBoost Summary Report
@@ -366,7 +740,8 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
       const mlRes = await fetch(`${ML_URL}/predict-yield`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(mlData)
+        body: JSON.stringify(mlData),
+        signal: AbortSignal.timeout(30_000),
       });
       
       let result;
@@ -406,7 +781,8 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
       const mlRes = await fetch(`${ML_URL}/predict-fertilizer`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(mlData)
+        body: JSON.stringify(mlData),
+        signal: AbortSignal.timeout(30_000),
       });
       
       let result;
@@ -426,63 +802,66 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
   });
 
   // ML Service Proxy Routes (Gateway)
-  app.get("/api/ml/health", async (req, res) => {
+  app.get("/api/ml/health", mlProxyLimiter, async (req, res) => {
     try {
       const ML_URL = process.env.ML_SERVICE_URL || "http://127.0.0.1:5001";
-      const mlRes = await fetch(`${ML_URL}/health`);
+      const mlRes = await fetch(`${ML_URL}/health`, { signal: AbortSignal.timeout(15_000) });
       res.status(mlRes.status).json(await mlRes.json());
     } catch(e) {
-      res.status(500).json({ error: "ML Service unreachable" });
+      res.status(502).json({ error: "ML Service unreachable" });
     }
   });
 
-  app.post("/api/ml/analyze", async (req, res) => {
+  app.post("/api/ml/analyze", isAuthenticated, mlProxyLimiter, async (req, res) => {
     try {
       const ML_URL = process.env.ML_SERVICE_URL || "http://127.0.0.1:5001";
       const mlRes = await fetch(`${ML_URL}/analyze`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(req.body)
+        body: JSON.stringify(req.body),
+        signal: AbortSignal.timeout(30_000),
       });
       res.status(mlRes.status).json(await mlRes.json());
     } catch(e) {
       console.error("Analyze proxy error", e);
-      res.status(500).json({ error: "ML Service unreachable" });
+      res.status(502).json({ error: "ML Service unreachable" });
     }
   });
 
-  app.post("/api/ml/weather-timeseries/mock", async (req, res) => {
+  app.post("/api/ml/weather-timeseries/mock", isAuthenticated, mlProxyLimiter, async (req, res) => {
     try {
       const ML_URL = process.env.ML_SERVICE_URL || "http://127.0.0.1:5001";
       const mlRes = await fetch(`${ML_URL}/weather-timeseries/mock`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(req.body)
+        body: JSON.stringify(req.body),
+        signal: AbortSignal.timeout(15_000),
       });
       res.status(mlRes.status).json(await mlRes.json());
     } catch(e) {
-      res.status(500).json({ error: "ML Service unreachable" });
+      res.status(502).json({ error: "ML Service unreachable" });
     }
   });
 
-  app.post("/api/ml/predict-trend/mock", async (req, res) => {
+  app.post("/api/ml/predict-trend/mock", isAuthenticated, mlProxyLimiter, async (req, res) => {
     try {
       const ML_URL = process.env.ML_SERVICE_URL || "http://127.0.0.1:5001";
       const mlRes = await fetch(`${ML_URL}/predict-trend/mock`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(req.body)
+        body: JSON.stringify(req.body),
+        signal: AbortSignal.timeout(15_000),
       });
       res.status(mlRes.status).json(await mlRes.json());
     } catch(e) {
-      res.status(500).json({ error: "ML Service unreachable" });
+      res.status(502).json({ error: "ML Service unreachable" });
     }
   });
 
   // Log successful predictions
   app.post("/api/healthy-crop-log", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub || "local-user-id";
+      const userId = getAuthenticatedUserId(req);
       const data = insertHealthyCropDataSchema.parse({ ...req.body, userId });
       const record = await storage.logHealthyCrop(data);
       res.json(record);
@@ -497,7 +876,7 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
     try {
       let baseData: any = {};
       try {
-        const dataStr = await fs.readFile(path.join(process.cwd(), 'public', 'analytics_data.json'), 'utf-8');
+        const dataStr = await fs.readFile(path.join(process.cwd(), 'client', 'analytics_data.json'), 'utf-8');
         baseData = JSON.parse(dataStr);
       } catch (e) {
         // Fallback default structure when ML JSON is missing
@@ -562,7 +941,7 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
   // Prediction routes - Accept AI processed results and enforce max 5 limits
   app.post("/api/predict", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
+      const userId = getAuthenticatedUserId(req);
 
       const {
         cropType,
@@ -603,7 +982,7 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
 
   app.get("/api/predictions", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
+      const userId = getAuthenticatedUserId(req);
       const predictions = await storage.getPredictionsByUserId(userId);
       res.json(predictions);
     } catch (error) {
@@ -612,11 +991,11 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
     }
   });
 
-  app.post("/api/generate-yield-report", isAuthenticated, async (req: any, res) => {
+  app.post("/api/generate-yield-report", isAuthenticated, aiProxyLimiter, async (req: any, res) => {
     try {
       const keys = { gemini: process.env.GEMINI_API_KEY || "" };
       if (!keys.gemini) {
-        return res.status(400).json({ error: { message: "API key not configured on server" } });
+        return res.status(503).json({ error: { message: "API key not configured on server" } });
       }
       
       const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${keys.gemini}`, {
@@ -630,22 +1009,23 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
                   temperature: 0.2,
                   topP: 0.8
               }
-          })
+          }),
+          signal: AbortSignal.timeout(30_000),
       });
 
       const result = await response.json();
       res.status(response.status).json(result);
     } catch (error) {
       console.error("Yield Generation Error:", error);
-      res.status(500).json({ error: { message: "Internal Server Error" } });
+      res.status(502).json({ error: { message: "Upstream AI service unavailable" } });
     }
   });
 
-  app.post("/api/consultation-chat", isAuthenticated, async (req: any, res) => {
+  app.post("/api/consultation-chat", isAuthenticated, aiProxyLimiter, async (req: any, res) => {
     try {
       const keys = { gemini: process.env.GEMINI_API_KEY || "" };
       if (!keys.gemini) {
-        return res.status(400).json({ error: { message: "API key not configured on server" } });
+        return res.status(503).json({ error: { message: "API key not configured on server" } });
       }
       
       const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${keys.gemini}`, {
@@ -659,21 +1039,22 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
                   temperature: 0.2,
                   topP: 0.8
               }
-          })
+          }),
+          signal: AbortSignal.timeout(30_000),
       });
 
       const result = await response.json();
       res.status(response.status).json(result);
     } catch (error) {
       console.error("Consultation Chat Error:", error);
-      res.status(500).json({ error: { message: "Internal Server Error" } });
+      res.status(502).json({ error: { message: "Upstream AI service unavailable" } });
     }
   });
 
   // Problem routes
   app.post("/api/problems", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub || "local-user-id";
+      const userId = getAuthenticatedUserId(req);
       const payload = req.body;
       const problemData = insertProblemSchema.parse({
         userId,
@@ -695,7 +1076,7 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
 
   app.get("/api/problems/user", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub || "local-user-id";
+      const userId = getAuthenticatedUserId(req);
       const problems = await storage.getProblemsByUserId(userId);
       res.json(problems);
     } catch (error) {
@@ -704,12 +1085,17 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
     }
   });
 
-  // Recommendation routes
-  app.get("/api/recommendations/:cropId", isAuthenticated, async (req: any, res) => {
+  // Recommendation routes (owner or admin only)
+  app.get("/api/recommendations/:cropId", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { cropId } = req.params;
-      const recommendations = await storage.getRecommendationsByCropId(cropId);
-      res.json(recommendations);
+      const crop = await storage.getCropById(cropId);
+      if (!crop) return res.status(404).json({ message: "Crop not found." });
+      if (!isOwnerOrAdmin(req, crop.userId)) {
+        return res.status(403).json({ message: "Forbidden." });
+      }
+      const recs = await storage.getRecommendationsByCropId(cropId);
+      res.json(recs);
     } catch (error) {
       console.error("Error fetching recommendations:", error);
       res.status(500).json({ message: "Failed to fetch recommendations" });
@@ -737,7 +1123,7 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
       }
 
       const url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric`;
-      const response = await fetch(url);
+      const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
       const data = await response.json();
       
       if (!response.ok) {
@@ -778,18 +1164,15 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
   const weatherCache = new Map<string, { data: any, timestamp: number }>();
   const CACHE_TTL = 10 * 60 * 1000; // 10 minutes
 
-  // PMFBY Insurance routes
-  // PMFBY Insurance routes
-  app.get("/api/insurance/status", async (req: any, res) => {
+  // PMFBY Insurance routes (authenticated session required; bankDetails masked)
+  app.get("/api/insurance/status", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
+      const userId = getAuthenticatedUserId(req);
       let insuranceStatus = "not_registered";
 
-      if (userId) {
-        const records = await db.select().from(pmfbyApplications).where(eq(pmfbyApplications.userId, userId));
-        const latest = records.length > 0 ? records[records.length - 1] : null;
-        if(latest && latest.insuranceStatus) insuranceStatus = latest.insuranceStatus;
-      }
+      const records = await db.select().from(pmfbyApplications).where(eq(pmfbyApplications.userId, userId));
+      const latest = records.length > 0 ? records[records.length - 1] : null;
+      if (latest && latest.insuranceStatus) insuranceStatus = latest.insuranceStatus;
 
       res.json({
         insuranceStatus,
@@ -807,12 +1190,10 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
     }
   });
 
-  app.post("/api/insurance/apply", async (req: any, res) => {
+  app.post("/api/insurance/apply", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
-      if (!userId) return res.status(401).json({ error: "Unauthorized. Please login." });
-
-      const payload = req.body;
+      const userId = getAuthenticatedUserId(req);
+      const payload = insuranceApplySchema.parse(req.body);
       
       // Block duplicate registrations by Mobile String + Season or User ID String + Season
       const existing = await db.select().from(pmfbyApplications).where(
@@ -834,21 +1215,23 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
         district: payload.district,
         cropType: payload.cropType,
         season: payload.season,
-        bankDetails: payload.bankDetails,
+        bankDetails: payload.bankDetails ?? null,
         insuranceStatus: "pending"
       });
 
       res.json({ eligible: true, message: "Application initiated successfully" });
     } catch (e) {
+      if (e instanceof ZodError) {
+        return res.status(400).json({ error: "Invalid insurance application data.", errors: e.errors });
+      }
       console.error("Insurance apply error:", e);
       res.status(500).json({ error: "Failed to apply." });
     }
   });
 
-  app.post("/api/insurance/confirm", async (req: any, res) => {
+  app.post("/api/insurance/confirm", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
-      if (!userId) return res.status(401).json({ error: "Unauthorized" });
+      const userId = getAuthenticatedUserId(req);
       const { status } = req.body; // expected: "completed"
 
       const records = await db.select().from(pmfbyApplications).where(eq(pmfbyApplications.userId, userId));
@@ -867,9 +1250,9 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
   });
 
   // Chat routes
-  app.post("/api/chat", isAuthenticated, async (req: any, res) => {
+  app.post("/api/chat", isAuthenticated, aiProxyLimiter, async (req: any, res) => {
     try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub || "local-user-id";
+      const userId = getAuthenticatedUserId(req);
       const { question, language = "en", image, location } = req.body;
 
       let answer = null;
@@ -902,7 +1285,9 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
             const ip = typeof forwardedFor === 'string' ? forwardedFor.split(',')[0] : req.socket.remoteAddress;
             // Only try if IP exists and is not localhost
             if (ip && ip !== '::1' && ip !== '127.0.0.1') {
-              const ipRes = await fetch(`http://ip-api.com/json/${ip}`);
+              const ipRes = await fetch(`http://ip-api.com/json/${encodeURIComponent(ip.trim())}`, {
+                signal: AbortSignal.timeout(5_000),
+              });
               const ipData = await ipRes.json();
               if (ipData.status === 'success') {
                 finalLat = ipData.lat;
@@ -929,7 +1314,7 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
               try {
                 const url = `https://api.openweathermap.org/data/2.5/weather?lat=${finalLat}&lon=${finalLon}&appid=${keys.weather}&units=metric`;
                 console.log("Fetching weather from:", url.replace(keys.weather, "HIDDEN"));
-                const wRes = await fetch(url);
+                const wRes = await fetch(url, { signal: AbortSignal.timeout(10_000) });
                 if (wRes.ok) {
                   const wData = await wRes.json();
                   if (wData && wData.weather) {
@@ -1008,7 +1393,9 @@ Decision: ${decision}
               if (finalLat && finalLon && keys.weather) {
                   try {
                       // Fetch reverse geocoding
-                      const geoRes = await fetch(`http://api.openweathermap.org/geo/1.0/reverse?lat=${finalLat}&lon=${finalLon}&limit=1&appid=${keys.weather}`);
+                      const geoRes = await fetch(`https://api.openweathermap.org/geo/1.0/reverse?lat=${finalLat}&lon=${finalLon}&limit=1&appid=${keys.weather}`, {
+                        signal: AbortSignal.timeout(10_000),
+                      });
                       if (geoRes.ok) {
                           const geoData = await geoRes.json();
                           if (geoData && geoData.length > 0 && geoData[0].state) {
@@ -1062,7 +1449,7 @@ Decision: ${decision}
               
               console.log(`Fetching market data, looking for explicit crop: ${exactCropName || requestedCrop || 'any'}`);
 
-              const govRes = await fetch(govUrl);
+              const govRes = await fetch(govUrl, { signal: AbortSignal.timeout(15_000) });
               if (govRes.ok) {
                 const govData = await govRes.json();
                 if (govData && govData.records && govData.records.length > 0) {
@@ -1319,8 +1706,8 @@ Modal Price: ₹{Value}
             });
           }
 
-          // Implement Auto-Retry for Rate Limits
-          let maxRetries = 3;
+          // Bounded retry with short backoff (never block Express workers for 30s)
+          const maxRetries = 2;
           let currentRetry = 0;
           let resJson = null;
 
@@ -1334,21 +1721,21 @@ Modal Price: ₹{Value}
                   temperature: 0.2,
                   topP: 0.8
                 }
-              })
+              }),
+              signal: AbortSignal.timeout(25_000),
             });
 
             resJson = await response.json();
 
-            // Check if it's a 429 Too Many Requests quota error
+            // Retry once briefly on 429 rate-limit response
             if (resJson.error && resJson.error.code === 429) {
               currentRetry++;
               if (currentRetry < maxRetries) {
-                console.log(`Rate limit hit. Retrying ${currentRetry}/${maxRetries} in 30 seconds...`);
-                // Wait 30 seconds before retrying (assuming 15 RPM limit)
-                await new Promise(resolve => setTimeout(resolve, 30000));
+                console.log(`Gemini rate limit hit. Retrying ${currentRetry}/${maxRetries} after short backoff...`);
+                await new Promise(resolve => setTimeout(resolve, 1500));
               }
             } else {
-              break; // Success or non-retryable error
+              break;
             }
           }
 
@@ -1409,7 +1796,7 @@ Modal Price: ₹{Value}
 
   app.get("/api/chats", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub || "local-user-id";
+      const userId = getAuthenticatedUserId(req);
       const chats = await storage.getChatsByUserId(userId);
       res.json(chats);
     } catch (error) {
@@ -1418,56 +1805,11 @@ Modal Price: ₹{Value}
     }
   });
 
-  // Prediction routes
-  app.post("/api/predict", isAuthenticated, async (req: any, res) => {
+  // Problem & Solution Feed routes (duplicate /api/predict, /api/predictions, /api/problems POST,
+  // /api/problems/user, /api/admin/users, and /api/admin/predictions handlers removed in Stage 1.2)
+  app.get("/api/problems", isAuthenticated, requireRole("guider", "admin"), async (_req, res) => {
     try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
-      const predictionData = insertPredictionSchema.parse({ ...req.body, userId });
-      const prediction = await storage.createPrediction(predictionData);
-
-      // Enforce limit of 5 recent predictions per user
-      await storage.enforcePredictionLimit(userId, 5);
-
-      res.json(prediction);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return res.status(400).json({ message: "Invalid prediction data", errors: error.errors });
-      }
-      console.error("Error creating prediction:", error);
-      res.status(500).json({ message: "Failed to save prediction" });
-    }
-  });
-
-  app.get("/api/predictions", isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
-      const predictions = await storage.getPredictionsByUserId(userId);
-      res.json(predictions);
-    } catch (error) {
-      console.error("Error fetching predictions:", error);
-      res.status(500).json({ message: "Failed to fetch predictions" });
-    }
-  });
-
-  // Problem & Solution Feed routes
-  app.post("/api/problems", isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
-      const problemData = insertProblemSchema.parse({ ...req.body, userId });
-      const problem = await storage.createProblem(problemData);
-      res.json(problem);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return res.status(400).json({ message: "Invalid problem data", errors: error.errors });
-      }
-      console.error("Error creating problem:", error);
-      res.status(500).json({ message: "Failed to create problem" });
-    }
-  });
-
-  app.get("/api/problems", isAuthenticated, async (req: any, res) => {
-    try {
-      // Returns all problems (for Guiders/Admins) or filters based on frontend request for now
+      // Returns all problems (for Guiders/Admins)
       const problems = await storage.getProblems();
       res.json(problems);
     } catch (error) {
@@ -1476,19 +1818,12 @@ Modal Price: ₹{Value}
     }
   });
 
-  app.get("/api/problems/user", isAuthenticated, async (req: any, res) => {
+  app.post("/api/problems/:id/solutions", isAuthenticated, requireRole("guider", "admin"), async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
-      const problems = await storage.getProblemsByUserId(userId);
-      res.json(problems);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to fetch user problems" });
-    }
-  });
-
-  app.post("/api/problems/:id/solutions", isAuthenticated, async (req: any, res) => {
-    try {
-      const guiderId = req.headers['x-user-id'] || req.user?.claims?.sub;
+      const guiderId = getAuthenticatedUserId(req);
+      if (req.authUser?.role === "guider" && !req.authUser?.testPassed) {
+        return res.status(403).json({ error: "Guider certification test must be passed before posting solutions." });
+      }
       const { id } = req.params;
       const solutionData = insertSolutionSchema.parse({ ...req.body, problemId: id, guiderId });
       const solution = await storage.createSolution(solutionData);
@@ -1505,9 +1840,16 @@ Modal Price: ₹{Value}
     }
   });
 
-  app.get("/api/problems/:id/solutions", isAuthenticated, async (req: any, res) => {
+  app.get("/api/problems/:id/solutions", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { id } = req.params;
+      const problem = await storage.getProblemById(id);
+      if (!problem) {
+        return res.status(404).json({ message: "Problem not found" });
+      }
+      if (!isOwnerOrAdmin(req, problem.userId) && req.authUser?.role !== "guider") {
+        return res.status(403).json({ message: "Forbidden." });
+      }
       const solutions = await storage.getSolutionsByProblemId(id);
       res.json(solutions);
     } catch (error) {
@@ -1515,43 +1857,10 @@ Modal Price: ₹{Value}
     }
   });
 
-  // Admin routes
-  app.get("/api/admin/users", isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
-      const user = await storage.getUser(userId);
-      if (user?.role !== "admin" && user?.role !== "officer") {
-        return res.status(403).json({ message: "Insufficient permissions" });
-      }
-
-      const users = await storage.getAllUsers();
-      res.json(users);
-    } catch (error) {
-      console.error("Error fetching users:", error);
-      res.status(500).json({ message: "Failed to fetch users" });
-    }
-  });
-
-  app.get("/api/admin/predictions", isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
-      const user = await storage.getUser(userId);
-      if (user?.role !== "admin" && user?.role !== "officer") {
-        return res.status(403).json({ message: "Insufficient permissions" });
-      }
-
-      const predictions = await storage.getAllPredictions();
-      res.json(predictions);
-    } catch (error) {
-      console.error("Error fetching all predictions:", error);
-      res.status(500).json({ message: "Failed to fetch predictions" });
-    }
-  });
-
   // Profile Stats
   app.get('/api/auth/profile-stats', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
+      const userId = getAuthenticatedUserId(req);
       if (!userId) return res.status(401).json({ message: "Unauthorized" });
 
       const problems = await storage.getProblemsByUserId(userId);
@@ -1570,7 +1879,7 @@ Modal Price: ₹{Value}
   });
 
   // Landing Page Contact Form Messages
-  app.post('/api/messages', async (req, res) => {
+  app.post('/api/messages', contactMessageLimiter, async (req, res) => {
     try {
       const messageData = insertMessageSchema.parse(req.body);
       const message = await storage.createMessage(messageData);
@@ -1587,7 +1896,7 @@ Modal Price: ₹{Value}
   // Marketplace Routes
   app.post('/api/marketplace/crops', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
+      const userId = getAuthenticatedUserId(req);
       const data = insertCropListingSchema.parse({ ...req.body, userId });
       const result = await storage.createCropListing(data);
       res.json(result);
@@ -1608,7 +1917,7 @@ Modal Price: ₹{Value}
 
   app.post('/api/marketplace/tools', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
+      const userId = getAuthenticatedUserId(req);
       const data = insertAgriToolSchema.parse({ ...req.body, userId });
       const result = await storage.createAgriTool(data);
       res.json(result);
@@ -1629,7 +1938,7 @@ Modal Price: ₹{Value}
 
   app.post('/api/marketplace/animals', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
+      const userId = getAuthenticatedUserId(req);
       const data = insertAnimalListingSchema.parse({ ...req.body, userId });
       const result = await storage.createAnimalListing(data);
       res.json(result);
@@ -1648,7 +1957,7 @@ Modal Price: ₹{Value}
     }
   });
 
-  app.post('/api/marketplace/seeds', isAuthenticated, async (req, res) => {
+  app.post('/api/marketplace/seeds', isAuthenticated, requireRole("admin"), async (req, res) => {
     try {
       const data = insertFfSeedSchema.parse(req.body);
       const result = await storage.createFfSeed(data);
@@ -1671,7 +1980,7 @@ Modal Price: ₹{Value}
   // New Management Routes
   app.get('/api/marketplace/my-posts', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
+      const userId = getAuthenticatedUserId(req);
       const [crops, tools, animals] = await Promise.all([
         storage.getCropListingsByUserId(userId),
         storage.getAgriToolsByUserId(userId),
@@ -1683,37 +1992,78 @@ Modal Price: ₹{Value}
     }
   });
 
-  app.put('/api/marketplace/:type/:id', isAuthenticated, async (req: any, res) => {
+  app.put('/api/marketplace/:type/:id', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { type, id } = req.params;
-      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
+      if (type !== "crops" && type !== "tools" && type !== "animals") {
+        return res.status(400).json({ error: "Invalid listing type." });
+      }
+      // Strip immutable ownership/identity fields before strict Zod validation
+      const { id: _id, userId: _uid, legacyUserId: _luid, createdAt: _ca, ...candidate } = req.body || {};
+
       let result;
+      if (type === "crops") {
+        const existing = await storage.getCropListingById(id);
+        if (!existing) return res.status(404).json({ error: "Listing not found." });
+        if (!isOwnerOrAdmin(req, existing.userId)) return res.status(403).json({ error: "Forbidden." });
+        const validated = updateCropListingSchema.parse(candidate);
+        result = await storage.updateCropListing(id, validated);
+      } else if (type === "tools") {
+        const existing = await storage.getAgriToolById(id);
+        if (!existing) return res.status(404).json({ error: "Listing not found." });
+        if (!isOwnerOrAdmin(req, existing.userId)) return res.status(403).json({ error: "Forbidden." });
+        const validated = updateAgriToolSchema.parse(candidate);
+        result = await storage.updateAgriTool(id, validated);
+      } else {
+        const existing = await storage.getAnimalListingById(id);
+        if (!existing) return res.status(404).json({ error: "Listing not found." });
+        if (!isOwnerOrAdmin(req, existing.userId)) return res.status(403).json({ error: "Forbidden." });
+        const validated = updateAnimalListingSchema.parse(candidate);
+        result = await storage.updateAnimalListing(id, validated);
+      }
 
-      if (type === 'crops') result = await storage.updateCropListing(id, req.body);
-      else if (type === 'tools') result = await storage.updateAgriTool(id, req.body);
-      else if (type === 'animals') result = await storage.updateAnimalListing(id, req.body);
-      
-      res.json(result);
+      return res.json(result);
     } catch (e) {
-      res.status(500).json({ error: "Update failed" });
+      if (e instanceof ZodError) {
+        return res.status(400).json({ error: "Invalid listing update payload.", errors: e.errors });
+      }
+      return res.status(500).json({ error: "Update failed" });
     }
   });
 
-  app.delete('/api/marketplace/:type/:id', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/marketplace/:type/:id', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { type, id } = req.params;
-      if (type === 'crops') await storage.deleteCropListing(id);
-      else if (type === 'tools') await storage.deleteAgriTool(id);
-      else if (type === 'animals') await storage.deleteAnimalListing(id);
-      res.json({ success: true });
+      if (type !== "crops" && type !== "tools" && type !== "animals") {
+        return res.status(400).json({ error: "Invalid listing type." });
+      }
+
+      if (type === "crops") {
+        const existing = await storage.getCropListingById(id);
+        if (!existing) return res.status(404).json({ error: "Listing not found." });
+        if (!isOwnerOrAdmin(req, existing.userId)) return res.status(403).json({ error: "Forbidden." });
+        await storage.deleteCropListing(id);
+      } else if (type === "tools") {
+        const existing = await storage.getAgriToolById(id);
+        if (!existing) return res.status(404).json({ error: "Listing not found." });
+        if (!isOwnerOrAdmin(req, existing.userId)) return res.status(403).json({ error: "Forbidden." });
+        await storage.deleteAgriTool(id);
+      } else {
+        const existing = await storage.getAnimalListingById(id);
+        if (!existing) return res.status(404).json({ error: "Listing not found." });
+        if (!isOwnerOrAdmin(req, existing.userId)) return res.status(403).json({ error: "Forbidden." });
+        await storage.deleteAnimalListing(id);
+      }
+      return res.json({ success: true });
     } catch (e) {
-      res.status(500).json({ error: "Deletion failed" });
+      return res.status(500).json({ error: "Deletion failed" });
     }
   });
 
-  app.post('/api/marketplace/contact-reminder', isAuthenticated, async (req: any, res) => {
+  app.post('/api/marketplace/contact-reminder', isAuthenticated, smsReminderLimiter, async (req: AuthenticatedRequest, res) => {
     try {
-      const { sellerId, buyerName, itemName, sellerPhone } = req.body;
+      const parsed = contactReminderSchema.parse(req.body || {});
+      const { listingType, listingId, buyerName, itemName, sellerPhone } = parsed;
       
       // Twilio configuration strictly from server environment variables
       const twilioSid = process.env.TWILIO_ACCOUNT_SID;
@@ -1723,11 +2073,26 @@ Modal Price: ₹{Value}
         return res.status(503).json({ error: "SMS/Voice reminder service is not configured on server." });
       }
       
-      let targetNumber = sellerPhone;
-      // Auto formatting for Indian numbers if they don't have a country code
-      if (targetNumber && targetNumber.length === 10 && !targetNumber.startsWith('+')) {
-          targetNumber = `+91${targetNumber}`;
+      // Prefer authoritative DB listing phone number when listing reference is provided
+      let rawPhone: string | undefined = sellerPhone;
+      if (listingType && listingId) {
+        let listing: { phone?: string | null } | undefined;
+        if (listingType === "crops") listing = await storage.getCropListingById(listingId);
+        else if (listingType === "tools") listing = await storage.getAgriToolById(listingId);
+        else listing = await storage.getAnimalListingById(listingId);
+        if (!listing) {
+          return res.status(404).json({ error: "Listing not found." });
+        }
+        rawPhone = listing.phone || undefined;
       }
+
+      const targetNumber = normalizePhoneNumber(rawPhone);
+      if (!targetNumber) {
+        return res.status(400).json({ error: "A valid seller phone number is required." });
+      }
+
+      const safeBuyerXml = escapeXml(buyerName);
+      const safeItemXml = escapeXml(itemName);
 
       // 1. Multilingual SMS Content
       const smsMessage = `🌾 HarvestMind Alert:
@@ -1736,11 +2101,11 @@ Hindi: नमस्ते! ${buyerName} को आपकी पोस्ट '${i
 Telugu: నమస్కారం! మీ '${itemName}' పై ${buyerName} ఆసక్తి చూపారు.
 Please contact them via the app. If sold, update your "My Posts" status!`;
 
-      // 2. Multilingual TwiML Voice Content
+      // 2. Multilingual TwiML Voice Content (XML-escaped)
       const twiMLVoice = `
         <Response>
             <Say voice="Polly.Raveena" language="en-IN">
-                Hello from Harvest Mind! This is an important alert. A buyer named ${buyerName} is highly interested in your post for ${itemName}. Please log into the app to update the status.
+                Hello from Harvest Mind! This is an important alert. A buyer named ${safeBuyerXml} is highly interested in your post for ${safeItemXml}. Please log into the app to update the status.
             </Say>
             <Say voice="Polly.Aditi" language="hi-IN">
                 नमस्ते! एग्रीकल्चर मार्किट से एक नया सन्देश! एक खरीदार ने आपकी पोस्ट के लिए संपर्क किया है। कृपया ऍप में जाकर अपनी पोस्ट को अपडेट करें।
@@ -1751,50 +2116,49 @@ Please contact them via the app. If sold, update your "My Posts" status!`;
         </Response>
       `;
 
-      console.log(`[TWILIO SYSTEM] Target Number: ${targetNumber}`);
+      console.log(`[TWILIO SYSTEM] Target Number: ${maskPhone(targetNumber)}`);
       console.log(`[TWILIO SYSTEM] Dispatching Multi-lingual SMS...`);
       
       // Initialize Twilio
       const client = twilio(twilioSid, twilioAuth);
 
-      if (targetNumber && targetNumber.startsWith('+') && targetNumber.length > 10) {
-          // Send Real SMS
-          try {
-              await client.messages.create({
-                  body: smsMessage,
-                  from: twilioFromNumber,
-                  to: targetNumber
-              });
-              console.log("[TWILIO SYSTEM] SMS Dispatched Successfully.");
-          } catch(smsErr: any) {
-              console.warn("[TWILIO SYSTEM] SMS Failed (Maybe unverified number/missing From Number):", smsErr.message);
-          }
+      // Send Real SMS
+      try {
+          await client.messages.create({
+              body: smsMessage,
+              from: twilioFromNumber,
+              to: targetNumber
+          });
+          console.log("[TWILIO SYSTEM] SMS Dispatched Successfully.");
+      } catch(smsErr: any) {
+          console.warn("[TWILIO SYSTEM] SMS Failed:", smsErr.message);
+      }
 
-          // Trigger Real Voice Call
-          console.log(`[TWILIO SYSTEM] Dispatching Voice Call...`);
-          try {
-              await client.calls.create({
-                  twiml: twiMLVoice,
-                  to: targetNumber,
-                  from: twilioFromNumber
-              });
-              console.log("[TWILIO SYSTEM] Voice Call Dispatched Successfully.");
-          } catch(callErr: any) {
-              console.warn("[TWILIO SYSTEM] Voice Call Failed:", callErr.message);
-          }
-      } else {
-          console.warn("[TWILIO SYSTEM] Target phone number is invalid or missing. Simulation mode active.");
+      // Trigger Real Voice Call
+      console.log(`[TWILIO SYSTEM] Dispatching Voice Call...`);
+      try {
+          await client.calls.create({
+              twiml: twiMLVoice,
+              to: targetNumber,
+              from: twilioFromNumber
+          });
+          console.log("[TWILIO SYSTEM] Voice Call Dispatched Successfully.");
+      } catch(callErr: any) {
+          console.warn("[TWILIO SYSTEM] Voice Call Failed:", callErr.message);
       }
 
       res.json({ success: true, message: "Twilio Multi-lingual Delivery Dispatched" });
     } catch (e: any) {
+      if (e instanceof ZodError) {
+        return res.status(400).json({ error: "Invalid reminder request.", errors: e.errors });
+      }
       console.error("[TWILIO SYSTEM] Fatal error in integration:", e.message);
       res.status(500).json({ error: "Reminder failed" });
     }
   });
 
   // Market Prices from Gov API
-  app.get('/api/market-prices/realtime', async (req, res) => {
+  app.get('/api/market-prices/realtime', marketPricesLimiter, async (req, res) => {
     try {
       const crop = req.query.crop as string;
       if (!crop) return res.status(400).json({ error: "Crop query param required" });
@@ -1828,7 +2192,7 @@ Please contact them via the app. If sold, update your "My Posts" status!`;
           govUrl += `&limit=20&filters[commodity]=${encodeURIComponent(crop)}`;
       }
 
-      const govRes = await fetch(govUrl);
+      const govRes = await fetch(govUrl, { signal: AbortSignal.timeout(15_000) });
       if (!govRes.ok) return res.status(500).json({ error: "Failed to fetch from Gov API" });
       
       const govData = await govRes.json();

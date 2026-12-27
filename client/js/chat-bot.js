@@ -269,7 +269,7 @@ document.addEventListener('DOMContentLoaded', () => {
             userLocation = { lat: pos.coords.latitude, lon: pos.coords.longitude };
             
             try {
-                const wRes = await fetch(`/api/weather/current?lat=${userLocation.lat}&lon=${userLocation.lon}`);
+                const wRes = await window.apiFetch(`/api/weather/current?lat=${userLocation.lat}&lon=${userLocation.lon}`);
                 const wData = await wRes.json();
                 if (wData.main && wData.weather) {
                         const banner = document.getElementById('weather-banner');
@@ -403,13 +403,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (langSelect.value === 'te-IN') code = 'te';
 
             const userStr = localStorage.getItem('agri_current_user');
-            const userId = userStr ? JSON.parse(userStr).id : 'local-user-id';
+            
 
-            const res = await fetch('/api/chat', {
+            const res = await window.apiFetch('/api/chat', {
                 method: 'POST',
                 headers: { 
-                    'Content-Type': 'application/json', 
-                    'x-user-id': userId 
+                    'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({ 
                     question: text, 

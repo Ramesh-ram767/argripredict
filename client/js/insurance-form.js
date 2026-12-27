@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             try {
                 // Post to our backend
-                const res = await fetch('/api/insurance/apply', {
+                const res = await window.apiFetch('/api/insurance/apply', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
@@ -69,7 +69,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 async function fetchStatus() {
     try {
-        const res = await fetch('/api/insurance/status');
+        const res = await window.apiFetch('/api/insurance/status');
         const data = await res.json();
         
         const badge = document.getElementById('app-status-badge');
@@ -116,7 +116,7 @@ async function confirmRegistration(status) {
     sessionStorage.removeItem('pmfby_redirected');
     
     try {
-        await fetch('/api/insurance/confirm', {
+        await window.apiFetch('/api/insurance/confirm', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ status }) // 'completed' or 'pending'
@@ -133,13 +133,12 @@ async function askAIPmfby(q) {
     
     try {
         const userStr = localStorage.getItem('agri_current_user');
-        const userId = userStr ? JSON.parse(userStr).id : 'local-user-id';
+        
 
-        const res = await fetch('/api/chat', {
+        const res = await window.apiFetch('/api/chat', {
             method: 'POST',
             headers: { 
-                'Content-Type': 'application/json',
-                'x-user-id': userId
+                'Content-Type': 'application/json'
             },
             body: JSON.stringify({ question: q, language: "en" })
         });

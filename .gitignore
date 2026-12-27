@@ -37,6 +37,7 @@ catboost_info/
 *.sqlite
 *.sqlite3
 *.sql
+!migrations/*.sql
 *.sql.gz
 *.dump
 backups/

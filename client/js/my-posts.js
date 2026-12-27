@@ -2,30 +2,7 @@
 
 // Shared auth helper
 async function fetchWithAuth(url, options = {}) {
-    const userStr = localStorage.getItem('agri_current_user');
-    
-    // MVP Mock Auth check
-    if (userStr) {
-        const user = JSON.parse(userStr);
-        const headers = {
-            'Content-Type': 'application/json',
-            'x-user-id': user.id
-        };
-        return fetch(url, { ...options, headers: { ...headers, ...(options.headers || {}) } });
-    }
-
-    // Firebase check
-    if (!window.currentUser && !userStr) {
-        alert("Please login first.");
-        return null;
-    }
-
-    const token = await window.currentUser.getIdToken();
-    const headers = {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
-    };
-    return fetch(url, { ...options, headers: { ...headers, ...(options.headers || {}) } });
+    return window.apiFetch(url, options);
 }
 
 let myPostsData = { crops: [], tools: [], animals: [] };
@@ -116,6 +93,7 @@ async function markAsSold(type, id) {
     if (!confirm("Is this item sold out?")) return;
     const res = await fetchWithAuth(`/api/marketplace/${type}/${id}`, {
         method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: 'sold' })
     });
     if (res && res.ok) {
@@ -127,7 +105,8 @@ async function markAsSold(type, id) {
 async function repost(type, id) {
     const res = await fetchWithAuth(`/api/marketplace/${type}/${id}`, {
         method: 'PUT',
-        body: JSON.stringify({ status: 'active', createdAt: new Date() })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'active' })
     });
     if (res && res.ok) {
         alert("Listing reposted successfully!");
@@ -267,6 +246,7 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const res = await fetchWithAuth(`/api/marketplace/${type}/${id}`, {
                     method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(updateData)
                 });
                 

@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import crypto from "crypto";
 import {
   mysqlTable,
   varchar,
@@ -8,44 +8,97 @@ import {
   timestamp,
   json,
   boolean,
-  mediumtext
+  mediumtext,
 } from "drizzle-orm/mysql-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-// Session storage table - mandatory for Replit Auth (Adapted for MySQL)
-export const sessions = mysqlTable(
-  "sessions",
-  {
-    sid: varchar("sid", { length: 255 }).primaryKey(),
-    sess: json("sess").notNull(),
-    expire: timestamp("expire").notNull(),
-  }
-);
+// Dedicated persistent session storage (compatible with express-mysql-session DDL)
+export const expressSessions = mysqlTable("express_sessions", {
+  sessionId: varchar("session_id", { length: 128 }).primaryKey(),
+  expires: int("expires", { unsigned: true }).notNull(),
+  data: mediumtext("data"),
+});
 
-// User storage table 
+// Fresh active users table (Phase 2B: no plaintext passwords, no firebase_uid collision, email unique only)
 export const users = mysqlTable("users", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-  firebaseUid: varchar("firebase_uid", { length: 128 }).unique(), // Added for Firebase Auth
-  email: varchar("email", { length: 255 }).unique(),
-  firstName: varchar("first_name", { length: 100 }),
-  lastName: varchar("last_name", { length: 100 }),
+  email: varchar("email", { length: 255 }).notNull().unique(),
+  passwordHash: varchar("password_hash", { length: 255 }).notNull(),
+  firstName: varchar("first_name", { length: 100 }).notNull(),
+  lastName: varchar("last_name", { length: 100 }).notNull().default(""),
   phone: varchar("phone", { length: 50 }),
   age: int("age"),
   address: text("address"),
-  profileImageUrl: varchar("profile_image_url", { length: 1024 }),
-  role: varchar("role", { length: 50 }).notNull().default("farmer"), // farmer, guider, admin
+  avatarUrl: varchar("avatar_url", { length: 1024 }),
+  role: varchar("role", { length: 20 }).notNull().default("farmer"), // farmer | guider | admin
+  status: varchar("status", { length: 20 }).notNull().default("active"), // active | disabled
   language: varchar("language", { length: 10 }).notNull().default("en"),
-  testPassed: boolean("test_passed").default(false), // [NEW] For Guider entrance test
-  testAttempts: int("test_attempts").default(0),
+  testPassed: boolean("test_passed").notNull().default(false),
+  testAttempts: int("test_attempts").notNull().default(0),
   lastTestDate: timestamp("last_test_date"),
+  emailVerifiedAt: timestamp("email_verified_at"),
+  failedLoginAttempts: int("failed_login_attempts").notNull().default(0),
+  lockedUntil: timestamp("locked_until"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
 });
 
-export const crops = mysqlTable("crops", {
+// Password reset tokens (SHA-256 hash only, never raw tokens)
+export const passwordResetTokens = mysqlTable("password_reset_tokens", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
   userId: varchar("user_id", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: varchar("token_hash", { length: 64 }).notNull().unique(),
+  expiresAt: timestamp("expires_at").notNull(),
+  usedAt: timestamp("used_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Sanitized archive of retired legacy accounts (NO passwords/tokens)
+export const legacyUsersArchive = mysqlTable("legacy_users_archive", {
+  legacyUserId: varchar("legacy_user_id", { length: 36 }).primaryKey(),
+  legacyEmailSha256: varchar("legacy_email_sha256", { length: 64 }),
+  legacyFirstName: varchar("legacy_first_name", { length: 100 }),
+  legacyLastName: varchar("legacy_last_name", { length: 100 }),
+  legacyPhoneLast4: varchar("legacy_phone_last4", { length: 4 }),
+  legacyRole: varchar("legacy_role", { length: 50 }).notNull(),
+  legacyTestPassed: boolean("legacy_test_passed").default(false),
+  archivedAt: timestamp("archived_at").defaultNow(),
+});
+
+// Verified account-claim workflow requests (no auto-linking by email)
+export const accountClaimRequests = mysqlTable("account_claim_requests", {
+  id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
+  newUserId: varchar("new_user_id", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }),
+  legacyUserId: varchar("legacy_user_id", { length: 36 }),
+  status: varchar("status", { length: 20 }).notNull().default("pending"), // pending | approved | rejected | revoked
+  verificationMethod: varchar("verification_method", { length: 50 }),
+  evidenceSummary: text("evidence_summary"),
+  reviewedByAdminId: varchar("reviewed_by_admin_id", { length: 36 }),
+  reviewedAt: timestamp("reviewed_at"),
+  reviewNotes: text("review_notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Immutable audit trail for every ownership reassignment
+export const ownershipAuditLog = mysqlTable("ownership_audit_log", {
+  id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
+  tableName: varchar("table_name", { length: 64 }).notNull(),
+  recordId: varchar("record_id", { length: 36 }).notNull(),
+  previousLegacyUserId: varchar("previous_legacy_user_id", { length: 36 }),
+  previousUserId: varchar("previous_user_id", { length: 36 }),
+  newUserId: varchar("new_user_id", { length: 36 }),
+  claimRequestId: varchar("claim_request_id", { length: 36 }),
+  actorAdminId: varchar("actor_admin_id", { length: 36 }),
+  action: varchar("action", { length: 32 }).notNull(),
+  reason: text("reason"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const crops = mysqlTable("crops", {
+  id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
+  userId: varchar("user_id", { length: 36 }).references(() => users.id, { onDelete: "set null" }),
+  legacyUserId: varchar("legacy_user_id", { length: 36 }),
   cropType: varchar("crop_type", { length: 100 }).notNull(),
   soilType: varchar("soil_type", { length: 100 }).notNull(),
   farmArea: float("farm_area").notNull(),
@@ -60,9 +113,10 @@ export const crops = mysqlTable("crops", {
 
 export const predictions = mysqlTable("predictions", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-  userId: varchar("user_id", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }),
-  cropId: varchar("crop_id", { length: 36 }).references(() => crops.id, { onDelete: "cascade" }), // Made optional for quick predictions
-  cropType: varchar("crop_type", { length: 100 }), // Denormalized for quick ML predictions
+  userId: varchar("user_id", { length: 36 }).references(() => users.id, { onDelete: "set null" }),
+  legacyUserId: varchar("legacy_user_id", { length: 36 }),
+  cropId: varchar("crop_id", { length: 36 }).references(() => crops.id, { onDelete: "cascade" }),
+  cropType: varchar("crop_type", { length: 100 }),
   moisture: float("moisture"),
   temp: float("temp"),
   ph: float("ph"),
@@ -86,7 +140,8 @@ export const recommendations = mysqlTable("recommendations", {
 
 export const chats = mysqlTable("chats", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-  userId: varchar("user_id", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }),
+  userId: varchar("user_id", { length: 36 }).references(() => users.id, { onDelete: "set null" }),
+  legacyUserId: varchar("legacy_user_id", { length: 36 }),
   question: text("question").notNull(),
   answer: text("answer").notNull(),
   language: varchar("language", { length: 10 }).notNull(),
@@ -104,41 +159,40 @@ export const weather = mysqlTable("weather", {
   date: timestamp("date").defaultNow(),
 });
 
-// [NEW] IoT Soil Tester Data Storage Schema
 export const iotData = mysqlTable("iot_data", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-  userId: varchar("user_id", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }),
+  userId: varchar("user_id", { length: 36 }).references(() => users.id, { onDelete: "set null" }),
+  legacyUserId: varchar("legacy_user_id", { length: 36 }),
   deviceId: varchar("device_id", { length: 100 }),
   moisture: float("moisture"),
   temperature: float("temperature"),
   ph: float("ph"),
-  npkIndex: varchar("npk_index", { length: 50 }), // e.g. "Optimal", "Needs N"
+  npkIndex: varchar("npk_index", { length: 50 }),
   timestamp: timestamp("timestamp").defaultNow(),
 });
 
-// [NEW] Problems Table for Farmer issue feed
 export const problems = mysqlTable("problems", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-  userId: varchar("user_id", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }),
+  userId: varchar("user_id", { length: 36 }).references(() => users.id, { onDelete: "set null" }),
+  legacyUserId: varchar("legacy_user_id", { length: 36 }),
   title: varchar("title", { length: 255 }).notNull(),
   description: text("description").notNull(),
   audioUrl: mediumtext("audio_url"),
   imageUrl: mediumtext("image_url"),
-  status: varchar("status", { length: 50 }).notNull().default("open"), // open, solved
+  status: varchar("status", { length: 50 }).notNull().default("open"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// [NEW] Solutions Table for Guiders answering Farmer problems
 export const solutions = mysqlTable("solutions", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
   problemId: varchar("problem_id", { length: 36 }).notNull().references(() => problems.id, { onDelete: "cascade" }),
-  guiderId: varchar("guider_id", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }),
+  guiderId: varchar("guider_id", { length: 36 }).references(() => users.id, { onDelete: "set null" }),
+  legacyGuiderId: varchar("legacy_guider_id", { length: 36 }),
   solutionText: text("solution_text").notNull(),
   audioUrl: mediumtext("audio_url"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// [NEW] Messages Table for Landing Page Contact Form
 export const messages = mysqlTable("messages", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
   name: varchar("name", { length: 150 }).notNull(),
@@ -150,10 +204,10 @@ export const messages = mysqlTable("messages", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// [NEW] Healthy Crop Reference Data (for ML Analytics)
 export const healthyCropData = mysqlTable("healthy_crop_data", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-  userId: varchar("user_id", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }),
+  userId: varchar("user_id", { length: 36 }).references(() => users.id, { onDelete: "set null" }),
+  legacyUserId: varchar("legacy_user_id", { length: 36 }),
   cropType: varchar("crop_type", { length: 100 }),
   soilType: varchar("soil_type", { length: 100 }),
   temperature: float("temperature"),
@@ -167,10 +221,10 @@ export const healthyCropData = mysqlTable("healthy_crop_data", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// [NEW] Marketplace - Crop Listings
 export const cropListings = mysqlTable("crop_listings", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-  userId: varchar("user_id", { length: 36 }).references(() => users.id, { onDelete: "cascade" }),
+  userId: varchar("user_id", { length: 36 }).references(() => users.id, { onDelete: "set null" }),
+  legacyUserId: varchar("legacy_user_id", { length: 36 }),
   cropName: varchar("crop_name", { length: 150 }).notNull(),
   category: varchar("category", { length: 100 }).notNull(),
   quantity: float("quantity").notNull(),
@@ -182,14 +236,14 @@ export const cropListings = mysqlTable("crop_listings", {
   sellerName: varchar("seller_name", { length: 150 }).notNull(),
   phone: varchar("phone", { length: 50 }).notNull(),
   notes: text("notes"),
-  status: varchar("status", { length: 50 }).notNull().default("active"), // active, sold, archived
+  status: varchar("status", { length: 50 }).notNull().default("active"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// [NEW] Marketplace - Agri Tools
 export const agriTools = mysqlTable("agri_tools", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-  userId: varchar("user_id", { length: 36 }).references(() => users.id, { onDelete: "cascade" }),
+  userId: varchar("user_id", { length: 36 }).references(() => users.id, { onDelete: "set null" }),
+  legacyUserId: varchar("legacy_user_id", { length: 36 }),
   toolName: varchar("tool_name", { length: 150 }).notNull(),
   category: varchar("category", { length: 100 }).notNull(),
   rentPricePerDay: float("rent_price_per_day").default(0),
@@ -203,10 +257,10 @@ export const agriTools = mysqlTable("agri_tools", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// [NEW] Marketplace - Cattle & Pets
 export const animalListings = mysqlTable("animal_listings", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-  userId: varchar("user_id", { length: 36 }).references(() => users.id, { onDelete: "cascade" }),
+  userId: varchar("user_id", { length: 36 }).references(() => users.id, { onDelete: "set null" }),
+  legacyUserId: varchar("legacy_user_id", { length: 36 }),
   animalType: varchar("animal_type", { length: 100 }).notNull(),
   breed: varchar("breed", { length: 100 }).notNull(),
   age: varchar("age", { length: 50 }).notNull(),
@@ -221,7 +275,6 @@ export const animalListings = mysqlTable("animal_listings", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// [NEW] Marketplace - FF Seeds
 export const ffSeeds = mysqlTable("ff_seeds", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
   seedName: varchar("seed_name", { length: 150 }).notNull(),
@@ -233,21 +286,20 @@ export const ffSeeds = mysqlTable("ff_seeds", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// [NEW] PMFBY Applications Tracking
 export const pmfbyApplications = mysqlTable("pmfby_applications", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-  userId: varchar("user_id", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }),
+  userId: varchar("user_id", { length: 36 }).references(() => users.id, { onDelete: "set null" }),
+  legacyUserId: varchar("legacy_user_id", { length: 36 }),
   name: varchar("name", { length: 150 }).notNull(),
   mobile: varchar("mobile", { length: 50 }).notNull(),
   state: varchar("state", { length: 100 }).notNull(),
   district: varchar("district", { length: 100 }).notNull(),
   cropType: varchar("crop_type", { length: 100 }).notNull(),
-  season: varchar("season", { length: 20 }).notNull(), // Kharif, Rabi, Zaid
-  bankDetails: varchar("bank_details", { length: 255 }), // optional
-  insuranceStatus: varchar("insurance_status", { length: 50 }).default("pending"), // pending / completed
+  season: varchar("season", { length: 20 }).notNull(),
+  bankDetails: varchar("bank_details", { length: 255 }),
+  insuranceStatus: varchar("insurance_status", { length: 50 }).default("pending"),
   createdAt: timestamp("created_at").defaultNow(),
 });
-
 
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
@@ -255,76 +307,24 @@ export const insertUserSchema = createInsertSchema(users).omit({
   createdAt: true,
   updatedAt: true,
 });
-
-export const insertCropSchema = createInsertSchema(crops).omit({
-  id: true,
-  createdAt: true,
-});
-
-export const insertPredictionSchema = createInsertSchema(predictions).omit({
-  id: true,
-  createdAt: true,
-});
-
-export const insertRecommendationSchema = createInsertSchema(recommendations).omit({
-  id: true,
-  createdAt: true,
-});
-
-export const insertChatSchema = createInsertSchema(chats).omit({
-  id: true,
-  timestamp: true,
-});
-
-export const insertProblemSchema = createInsertSchema(problems).omit({
-  id: true,
-  createdAt: true,
-});
-
-export const insertSolutionSchema = createInsertSchema(solutions).omit({
-  id: true,
-  createdAt: true,
-});
-
-export const insertMessageSchema = createInsertSchema(messages).omit({
-  id: true,
-  createdAt: true,
-  status: true,
-});
-
-export const insertHealthyCropDataSchema = createInsertSchema(healthyCropData).omit({
-  id: true,
-  createdAt: true,
-});
-
-export const insertCropListingSchema = createInsertSchema(cropListings).omit({
-  id: true,
-  createdAt: true,
-});
-
-export const insertAgriToolSchema = createInsertSchema(agriTools).omit({
-  id: true,
-  createdAt: true,
-});
-
-export const insertAnimalListingSchema = createInsertSchema(animalListings).omit({
-  id: true,
-  createdAt: true,
-});
-
-export const insertFfSeedSchema = createInsertSchema(ffSeeds).omit({
-  id: true,
-  createdAt: true,
-});
-
-export const insertPmfbyApplicationSchema = createInsertSchema(pmfbyApplications).omit({
-  id: true,
-  createdAt: true,
-});
+export const insertCropSchema = createInsertSchema(crops).omit({ id: true, createdAt: true });
+export const insertPredictionSchema = createInsertSchema(predictions).omit({ id: true, createdAt: true });
+export const insertRecommendationSchema = createInsertSchema(recommendations).omit({ id: true, createdAt: true });
+export const insertChatSchema = createInsertSchema(chats).omit({ id: true, timestamp: true });
+export const insertProblemSchema = createInsertSchema(problems).omit({ id: true, createdAt: true });
+export const insertSolutionSchema = createInsertSchema(solutions).omit({ id: true, createdAt: true });
+export const insertMessageSchema = createInsertSchema(messages).omit({ id: true, createdAt: true, status: true });
+export const insertHealthyCropDataSchema = createInsertSchema(healthyCropData).omit({ id: true, createdAt: true });
+export const insertCropListingSchema = createInsertSchema(cropListings).omit({ id: true, createdAt: true });
+export const insertAgriToolSchema = createInsertSchema(agriTools).omit({ id: true, createdAt: true });
+export const insertAnimalListingSchema = createInsertSchema(animalListings).omit({ id: true, createdAt: true });
+export const insertFfSeedSchema = createInsertSchema(ffSeeds).omit({ id: true, createdAt: true });
+export const insertPmfbyApplicationSchema = createInsertSchema(pmfbyApplications).omit({ id: true, createdAt: true });
 
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
+export type SafeUser = Omit<User, "passwordHash" | "failedLoginAttempts" | "lockedUntil">;
 export type InsertCrop = z.infer<typeof insertCropSchema>;
 export type Crop = typeof crops.$inferSelect;
 export type InsertPrediction = z.infer<typeof insertPredictionSchema>;
@@ -342,7 +342,6 @@ export type InsertMessage = z.infer<typeof insertMessageSchema>;
 export type Message = typeof messages.$inferSelect;
 export type InsertHealthyCropData = z.infer<typeof insertHealthyCropDataSchema>;
 export type HealthyCropData = typeof healthyCropData.$inferSelect;
-
 export type InsertCropListing = z.infer<typeof insertCropListingSchema>;
 export type CropListing = typeof cropListings.$inferSelect;
 export type InsertAgriTool = z.infer<typeof insertAgriToolSchema>;
@@ -351,6 +350,5 @@ export type InsertAnimalListing = z.infer<typeof insertAnimalListingSchema>;
 export type AnimalListing = typeof animalListings.$inferSelect;
 export type InsertFfSeed = z.infer<typeof insertFfSeedSchema>;
 export type FfSeed = typeof ffSeeds.$inferSelect;
-
 export type InsertPmfbyApplication = z.infer<typeof insertPmfbyApplicationSchema>;
 export type PmfbyApplication = typeof pmfbyApplications.$inferSelect;
