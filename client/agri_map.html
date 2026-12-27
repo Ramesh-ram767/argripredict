@@ -873,7 +873,7 @@
     async function checkAPI() {
       const statusPill = document.getElementById("api-status");
       try {
-        const r = await fetch(`${API_URL}/health`, { signal: AbortSignal.timeout(65000) });
+        const r = await window.apiFetch('/api/ml/health', { signal: AbortSignal.timeout(65000), skipAuthRedirect: true });
         if(r.ok) {
           statusPill.className = "status-pill live";
           statusPill.style.color = "var(--accent)";
@@ -1108,7 +1108,7 @@
           temperature: parseFloat(document.getElementById("form-temperature").value),
           humidity: parseFloat(document.getElementById("form-humidity").value)
         };
-        const res = await fetch(backendUrl, {
+        const res = await window.apiFetch('/api/ml/analyze', {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(reqBody)
@@ -1451,7 +1451,7 @@
 
     async function fetchWeatherData(lat, lng) {
       try {
-        const res = await fetch(`${API_URL}/weather-timeseries/mock`, {
+        const res = await window.apiFetch('/api/ml/weather-timeseries/mock', {
           method: "POST",
           headers: {"Content-Type": "application/json"},
           body: JSON.stringify({lat, lng, days: chartInstance.data.labels.length})
@@ -1496,7 +1496,7 @@
           humidity: parseFloat(document.getElementById("form-humidity").value)
         };
 
-        const res = await fetch(`${API_URL}/predict-trend/mock`, {
+        const res = await window.apiFetch('/api/ml/predict-trend/mock', {
           method: "POST",
           headers: {"Content-Type": "application/json"},
           body: JSON.stringify(reqBody)

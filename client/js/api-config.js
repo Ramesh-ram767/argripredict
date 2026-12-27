@@ -10,12 +10,14 @@
     window.location.hostname === "localhost" ||
     window.location.hostname === "127.0.0.1";
 
+  var defaultProdBase = "https://argripredict-1.onrender.com";
+
   var configuredBase =
     typeof window.HARVESTMIND_API_BASE_URL === "string"
       ? window.HARVESTMIND_API_BASE_URL.replace(/\/+$/, "")
       : "";
 
-  window.API_BASE_URL = isLocal && !configuredBase ? "" : configuredBase;
+  window.API_BASE_URL = isLocal && !configuredBase ? "" : (configuredBase || defaultProdBase);
 
   // CSRF token kept strictly in memory (never in localStorage)
   var csrfToken = null;

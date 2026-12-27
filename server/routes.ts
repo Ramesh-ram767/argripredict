@@ -805,7 +805,7 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
   app.get("/api/ml/health", mlProxyLimiter, async (req, res) => {
     try {
       const ML_URL = process.env.ML_SERVICE_URL || "http://127.0.0.1:5001";
-      const mlRes = await fetch(`${ML_URL}/health`, { signal: AbortSignal.timeout(15_000) });
+      const mlRes = await fetch(`${ML_URL}/health`, { signal: AbortSignal.timeout(65_000) });
       res.status(mlRes.status).json(await mlRes.json());
     } catch(e) {
       res.status(502).json({ error: "ML Service unreachable" });
@@ -819,7 +819,7 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(req.body),
-        signal: AbortSignal.timeout(30_000),
+        signal: AbortSignal.timeout(90_000),
       });
       res.status(mlRes.status).json(await mlRes.json());
     } catch(e) {
