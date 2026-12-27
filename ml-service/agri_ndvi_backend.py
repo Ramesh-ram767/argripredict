@@ -35,16 +35,19 @@ def initialize_earth_engine():
             credentials = service_account.Credentials.from_service_account_info(creds_dict)
             scoped_credentials = credentials.with_scopes(['https://www.googleapis.com/auth/earthengine', 'https://www.googleapis.com/auth/cloud-platform'])
             
-            # Extract project_id directly from the JSON to make it universally compatible
-            project_id = creds_dict.get('project_id', 'agri-ndvi-project-492408')
+            # Extract project_id directly from the JSON, falling back to GEE_PROJECT_ID env var
+            project_id = creds_dict.get('project_id') or os.environ.get('GEE_PROJECT_ID', '')
             
             ee.Initialize(scoped_credentials, project=project_id)
             print(f"[OK] Earth Engine initialized successfully with Service Account key for project: {project_id}.")
             return
 
         # Fallback to local project initialization if no JSON is provided
+        project_id = os.environ.get('GEE_PROJECT_ID', '')
+        if not project_id:
+            raise RuntimeError("GEE_CREDENTIALS_JSON or GEE_PROJECT_ID environment variable is required.")
         print("[i] GEE_CREDENTIALS_JSON not found. Attempting default ADC initialization...")
-        ee.Initialize(project='agri-ndvi-project-492408')
+        ee.Initialize(project=project_id)
         print("[OK] Earth Engine initialized successfully with default credentials.")
     except Exception as e:
         error_msg = str(e)
@@ -127,9 +130,9 @@ def run_crop_health_analysis(farm_geojson: dict, crop: str = "wheat", soil: str 
     farm_boundary = ee.Geometry(geometry_geojson)
     print("[OK] Farm boundary loaded.")
 
-    # ── Date range: last 30 days ──
+    # ── Date range: last 180 days (extended for better image availability) ──
     end_date = datetime.utcnow()
-    start_date = end_date - timedelta(days=30)
+    start_date = end_date - timedelta(days=180)
     start_str = start_date.strftime("%Y-%m-%d")
     end_str = end_date.strftime("%Y-%m-%d")
     print(f"[i] Date range: {start_str} -> {end_str}")
@@ -139,7 +142,7 @@ def run_crop_health_analysis(farm_geojson: dict, crop: str = "wheat", soil: str 
         ee.ImageCollection("COPERNICUS/S2_SR_HARMONIZED")
         .filterBounds(farm_boundary)
         .filterDate(start_str, end_str)
-        .filter(ee.Filter.lt("CLOUDY_PIXEL_PERCENTAGE", 20))
+        .filter(ee.Filter.lt("CLOUDY_PIXEL_PERCENTAGE", 30))
         .map(mask_s2_clouds)
         .map(compute_ndvi)
     )
@@ -149,7 +152,7 @@ def run_crop_health_analysis(farm_geojson: dict, crop: str = "wheat", soil: str 
 
     if image_count == 0:
         raise RuntimeError(
-            "No Sentinel-2 images found for this region/date range with <20% cloud cover. "
+            "No Sentinel-2 images found for this region/date range with <30% cloud cover. "
             "Try extending the date range or relaxing the cloud threshold."
         )
 

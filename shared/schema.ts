@@ -45,7 +45,7 @@ export const users = mysqlTable("users", {
 
 export const crops = mysqlTable("crops", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-  userId: varchar("user_id", { length: 36 }).notNull().references(() => users.id),
+  userId: varchar("user_id", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }),
   cropType: varchar("crop_type", { length: 100 }).notNull(),
   soilType: varchar("soil_type", { length: 100 }).notNull(),
   farmArea: float("farm_area").notNull(),
@@ -60,8 +60,8 @@ export const crops = mysqlTable("crops", {
 
 export const predictions = mysqlTable("predictions", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-  userId: varchar("user_id", { length: 36 }).notNull().references(() => users.id),
-  cropId: varchar("crop_id", { length: 36 }).references(() => crops.id), // Made optional for quick predictions
+  userId: varchar("user_id", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }),
+  cropId: varchar("crop_id", { length: 36 }).references(() => crops.id, { onDelete: "cascade" }), // Made optional for quick predictions
   cropType: varchar("crop_type", { length: 100 }), // Denormalized for quick ML predictions
   moisture: float("moisture"),
   temp: float("temp"),
@@ -75,7 +75,7 @@ export const predictions = mysqlTable("predictions", {
 
 export const recommendations = mysqlTable("recommendations", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-  cropId: varchar("crop_id", { length: 36 }).notNull().references(() => crops.id),
+  cropId: varchar("crop_id", { length: 36 }).notNull().references(() => crops.id, { onDelete: "cascade" }),
   irrigationSchedule: text("irrigation_schedule"),
   fertilizerType: varchar("fertilizer_type", { length: 100 }),
   fertilizerAmount: varchar("fertilizer_amount", { length: 100 }),
@@ -86,7 +86,7 @@ export const recommendations = mysqlTable("recommendations", {
 
 export const chats = mysqlTable("chats", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-  userId: varchar("user_id", { length: 36 }).notNull().references(() => users.id),
+  userId: varchar("user_id", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }),
   question: text("question").notNull(),
   answer: text("answer").notNull(),
   language: varchar("language", { length: 10 }).notNull(),
@@ -107,7 +107,7 @@ export const weather = mysqlTable("weather", {
 // [NEW] IoT Soil Tester Data Storage Schema
 export const iotData = mysqlTable("iot_data", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-  userId: varchar("user_id", { length: 36 }).notNull().references(() => users.id),
+  userId: varchar("user_id", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }),
   deviceId: varchar("device_id", { length: 100 }),
   moisture: float("moisture"),
   temperature: float("temperature"),
@@ -119,7 +119,7 @@ export const iotData = mysqlTable("iot_data", {
 // [NEW] Problems Table for Farmer issue feed
 export const problems = mysqlTable("problems", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-  userId: varchar("user_id", { length: 36 }).notNull().references(() => users.id),
+  userId: varchar("user_id", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }),
   title: varchar("title", { length: 255 }).notNull(),
   description: text("description").notNull(),
   audioUrl: mediumtext("audio_url"),
@@ -131,8 +131,8 @@ export const problems = mysqlTable("problems", {
 // [NEW] Solutions Table for Guiders answering Farmer problems
 export const solutions = mysqlTable("solutions", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-  problemId: varchar("problem_id", { length: 36 }).notNull().references(() => problems.id),
-  guiderId: varchar("guider_id", { length: 36 }).notNull().references(() => users.id),
+  problemId: varchar("problem_id", { length: 36 }).notNull().references(() => problems.id, { onDelete: "cascade" }),
+  guiderId: varchar("guider_id", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }),
   solutionText: text("solution_text").notNull(),
   audioUrl: mediumtext("audio_url"),
   createdAt: timestamp("created_at").defaultNow(),
@@ -153,7 +153,7 @@ export const messages = mysqlTable("messages", {
 // [NEW] Healthy Crop Reference Data (for ML Analytics)
 export const healthyCropData = mysqlTable("healthy_crop_data", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-  userId: varchar("user_id", { length: 36 }).notNull().references(() => users.id),
+  userId: varchar("user_id", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }),
   cropType: varchar("crop_type", { length: 100 }),
   soilType: varchar("soil_type", { length: 100 }),
   temperature: float("temperature"),
@@ -170,7 +170,7 @@ export const healthyCropData = mysqlTable("healthy_crop_data", {
 // [NEW] Marketplace - Crop Listings
 export const cropListings = mysqlTable("crop_listings", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-  userId: varchar("user_id", { length: 36 }).references(() => users.id),
+  userId: varchar("user_id", { length: 36 }).references(() => users.id, { onDelete: "cascade" }),
   cropName: varchar("crop_name", { length: 150 }).notNull(),
   category: varchar("category", { length: 100 }).notNull(),
   quantity: float("quantity").notNull(),
@@ -189,7 +189,7 @@ export const cropListings = mysqlTable("crop_listings", {
 // [NEW] Marketplace - Agri Tools
 export const agriTools = mysqlTable("agri_tools", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-  userId: varchar("user_id", { length: 36 }).references(() => users.id),
+  userId: varchar("user_id", { length: 36 }).references(() => users.id, { onDelete: "cascade" }),
   toolName: varchar("tool_name", { length: 150 }).notNull(),
   category: varchar("category", { length: 100 }).notNull(),
   rentPricePerDay: float("rent_price_per_day").default(0),
@@ -206,7 +206,7 @@ export const agriTools = mysqlTable("agri_tools", {
 // [NEW] Marketplace - Cattle & Pets
 export const animalListings = mysqlTable("animal_listings", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-  userId: varchar("user_id", { length: 36 }).references(() => users.id),
+  userId: varchar("user_id", { length: 36 }).references(() => users.id, { onDelete: "cascade" }),
   animalType: varchar("animal_type", { length: 100 }).notNull(),
   breed: varchar("breed", { length: 100 }).notNull(),
   age: varchar("age", { length: 50 }).notNull(),
@@ -236,7 +236,7 @@ export const ffSeeds = mysqlTable("ff_seeds", {
 // [NEW] PMFBY Applications Tracking
 export const pmfbyApplications = mysqlTable("pmfby_applications", {
   id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-  userId: varchar("user_id", { length: 36 }).notNull().references(() => users.id),
+  userId: varchar("user_id", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }),
   name: varchar("name", { length: 150 }).notNull(),
   mobile: varchar("mobile", { length: 50 }).notNull(),
   state: varchar("state", { length: 100 }).notNull(),

@@ -316,5 +316,8 @@ def api_predict_fertilizer():
         return jsonify({"error": str(e)}), 500
 
 if __name__ == "__main__":
-    print("Starting HarvestMind Backend on http://0.0.0.0:5001")
-    app.run(host="0.0.0.0", port=5001, debug=True)
+    import os
+    port = int(os.environ.get("PORT", "5001"))
+    debug = os.environ.get("FLASK_DEBUG", "0") == "1"
+    print(f"Starting HarvestMind Backend on http://0.0.0.0:{port}")
+    app.run(host="0.0.0.0", port=port, debug=debug)

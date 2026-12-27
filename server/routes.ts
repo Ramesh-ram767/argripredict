@@ -53,24 +53,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   } catch (e) { }
 
-  const KEYS_FILE = path.join(process.cwd(), 'api-keys.json');
-
-  app.get('/api/settings/keys', async (req, res) => {
-    try {
-      const data = await fs.readFile(KEYS_FILE, 'utf-8');
-      res.json(JSON.parse(data));
-    } catch (e) {
-      res.json({ gemini: "", weather: "", govApi: "" });
-    }
+  app.get('/api/settings/keys', async (_req, res) => {
+    res.status(410).json({ error: "API keys are managed exclusively via server environment variables." });
   });
 
-  app.post('/api/settings/keys', async (req, res) => {
-    try {
-      await fs.writeFile(KEYS_FILE, JSON.stringify(req.body));
-      res.json({ success: true });
-    } catch (e) {
-      res.status(500).json({ error: "Failed to save keys" });
-    }
+  app.post('/api/settings/keys', async (_req, res) => {
+    res.status(410).json({ error: "API keys are managed exclusively via server environment variables." });
   });
 
   // Auth middleware
@@ -104,19 +92,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/auth/login', async (req, res) => {
     try {
       const { email, password } = req.body;
-      
-      if (email === 'venkateswararao@gmail.com' && password === 'venkat1234567890') {
-        return res.json({
-          id: 'hardcoded-admin-id',
-          email: 'venkateswararao@gmail.com',
-          firstName: 'Venkateswara',
-          lastName: 'Rao',
-          role: 'admin',
-          testPassed: true
-        });
-      }
 
-      // Insecure MVP login Check
+      // Legacy MVP check — hardcoded admin credentials removed; full scrypt + session overhaul pending Phase 2B approval
       const users = await storage.getAllUsers();
       const user = users.find(u => u.email === email && u.profileImageUrl === password);
       if (user) {
@@ -749,7 +726,14 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
       
       const apiKey = process.env.WEATHER_API_KEY;
       if (!apiKey) {
-        return res.status(500).json({ message: "Weather API key not configured on server" });
+        // Fallback mock data for dashboard if no API key is provided
+        return res.json({
+          name: "Local Field",
+          sys: { country: "IN" },
+          main: { temp: 29.5, humidity: 65 },
+          wind: { speed: 4.2 },
+          weather: [{ main: "Clear", description: "clear sky" }]
+        });
       }
 
       const url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric`;
@@ -798,7 +782,7 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
   // PMFBY Insurance routes
   app.get("/api/insurance/status", async (req: any, res) => {
     try {
-      const userId = req.headers['x-user-id'] || req.headers['x-local-dev-user'] || req.user?.claims?.sub;
+      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
       let insuranceStatus = "not_registered";
 
       if (userId) {
@@ -825,7 +809,7 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
 
   app.post("/api/insurance/apply", async (req: any, res) => {
     try {
-      const userId = req.headers['x-user-id'] || req.headers['x-local-dev-user'] || req.user?.claims?.sub;
+      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
       if (!userId) return res.status(401).json({ error: "Unauthorized. Please login." });
 
       const payload = req.body;
@@ -863,7 +847,7 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
 
   app.post("/api/insurance/confirm", async (req: any, res) => {
     try {
-      const userId = req.headers['x-user-id'] || req.headers['x-local-dev-user'] || req.user?.claims?.sub;
+      const userId = req.headers['x-user-id'] || req.user?.claims?.sub;
       if (!userId) return res.status(401).json({ error: "Unauthorized" });
       const { status } = req.body; // expected: "completed"
 
@@ -896,21 +880,12 @@ The Stacked Ensemble achieved the best Score. Crops with balanced NPK values and
 
       // Try Gemini API dynamically first
       try {
-        let keys = { 
+        let keys = {
           gemini: process.env.GEMINI_API_KEY || "",
           weather: process.env.WEATHER_API_KEY || "",
-          govApi: process.env.GOV_API_KEY || ""
+          govApi: process.env.GOV_API_KEY || "",
+          nasaApi: process.env.NASA_API_KEY || ""
         };
-        try {
-          const KEYS_FILE = path.join(process.cwd(), 'api-keys.json');
-          const data = await fs.readFile(KEYS_FILE, 'utf-8');
-          const parsedKeys = JSON.parse(data);
-          if (!keys.gemini && parsedKeys.gemini) keys.gemini = parsedKeys.gemini;
-          if (!keys.weather && parsedKeys.weather) keys.weather = parsedKeys.weather;
-          if (!keys.govApi && parsedKeys.govApi) keys.govApi = parsedKeys.govApi;
-        } catch (e) {
-          // Ignore file read error in production
-        }
 
         let weatherContext = "";
         let weatherFetchFailed = false;
@@ -1740,10 +1715,13 @@ Modal Price: ₹{Value}
     try {
       const { sellerId, buyerName, itemName, sellerPhone } = req.body;
       
-      // Twilio configuration (Fallbacks implemented for testing)
-      const twilioSid = "AC0a1b77afef04e612239a0ccdc4535893"; 
-      const twilioAuth = "c22195d52769f7a753c975b5d9fb22de";
-      const twilioFromNumber = process.env.TWILIO_PHONE_NUMBER || "+19876543210"; // Requires a valid Twilio Number
+      // Twilio configuration strictly from server environment variables
+      const twilioSid = process.env.TWILIO_ACCOUNT_SID;
+      const twilioAuth = process.env.TWILIO_AUTH_TOKEN;
+      const twilioFromNumber = process.env.TWILIO_PHONE_NUMBER;
+      if (!twilioSid || !twilioAuth || !twilioFromNumber) {
+        return res.status(503).json({ error: "SMS/Voice reminder service is not configured on server." });
+      }
       
       let targetNumber = sellerPhone;
       // Auto formatting for Indian numbers if they don't have a country code
@@ -1822,16 +1800,6 @@ Please contact them via the app. If sold, update your "My Posts" status!`;
       if (!crop) return res.status(400).json({ error: "Crop query param required" });
 
       let govApiKey = process.env.GOV_API_KEY;
-      if (!govApiKey) {
-          try {
-              const KEYS_FILE = path.join(process.cwd(), 'api-keys.json');
-              const data = await fs.readFile(KEYS_FILE, 'utf-8');
-              const keys = JSON.parse(data);
-              govApiKey = keys.govApi;
-          } catch (e) {
-              // Ignore file read error, fall through to missing key error
-          }
-      }
 
       if (!govApiKey || govApiKey.length < 5) {
         return res.status(400).json({ error: "Gov API key missing in config or environment variables." });

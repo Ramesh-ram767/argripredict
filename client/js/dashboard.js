@@ -8,12 +8,8 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const user = JSON.parse(userStr);
             const heading = document.getElementById('welcome-heading');
-            const mobileName = document.getElementById('mobile-name');
             if (heading && user.name) {
                 heading.innerText = `Welcome back, ${user.name.split(' ')[0]}!`;
-            }
-            if (mobileName && user.name) {
-                mobileName.innerText = user.name;
             }
         } catch (e) { }
     }
@@ -230,7 +226,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const payload = {
             title: document.getElementById('prob-title').value,
-            description: document.getElementById('prob-message').value, // Use the actual textarea value
+            description: document.getElementById('prob-description').value, // Could optionally transcribe audio later
             audioUrl: audioDataUrl || null,
             imageUrl: null // MVP: We will skip parsing real image blobs unless needed, keeping it simple
         };

@@ -17,19 +17,14 @@ export function isAuthenticated(req: Request & { isAuthenticated?: () => boolean
   if (req.isAuthenticated && req.isAuthenticated()) {
     return next();
   }
-  
-  // Check for MVP LocalStorage auth header (x-user-id)
+
+  // Check for MVP LocalStorage auth header (x-user-id) — pending Phase 2B session migration
   if (req.headers['x-user-id']) {
       return next();
   }
 
-  // Check for Firebase Authorization header
-  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
-      return next();
-  }
-  
-  // For local development fallback
-  if (process.env.NODE_ENV !== "production" || req.headers['x-local-dev-user']) {
+  // Local development fallback ONLY outside production (never via request header)
+  if (process.env.NODE_ENV !== "production") {
       return next();
   }
 

@@ -1,106 +1,98 @@
-# 🌱 HarvestMind (AgriPredict)
+# HarvestMind (AgriPredict)
 
-HarvestMind is an advanced, full-stack predictive agricultural platform designed to empower farmers and agricultural stakeholders with data-driven insights. By combining real-time machine learning predictions, interactive global mapping, and robust AI conversational assistance, HarvestMind helps optimize crop yield and precisely determine fertilizer requirements.
+HarvestMind is a full-stack precision agriculture platform combining crop yield prediction (**CatBoost**), fertilizer recommendation (**XGBoost**), satellite NDVI crop-health analysis (**Google Earth Engine**), multilingual AI advisory (**Gemini**), marketplace listings, and PMFBY insurance tracking.
 
-## ✨ Key Features
+> **⚠️ Current Deployment Status: BLOCKED / NOT YET DEPLOYED**  
+> This repository snapshot is a clean staging copy prepared without legacy Git history. **Do not deploy or publish publicly** until the security remediation items listed in `docs/deployment/security-remediation-report.md` are resolved (hardcoded credentials removed & rotated, production auth bypass fixed, session store implemented, and React `client/src/` source recovery confirmed).
 
-- **🌾 AI-Powered Crop Yield Prediction**: Leverages a robust **CatBoost** machine learning model (`yield_catboost_model.cbm`) running on the backend to forecast expected crop yields based on specific farm and weather data constraints.
-- **🧪 Optimal Fertilizer Recommendation**: Uses an **XGBoost** model (`fertilizer_xgb_model.json`) integrated with Python `scikit-learn` encoders to determine exactly what fertilizers are needed for optimum soil health and crop growth.
-- **🤖 Smart Agri-Bot**: An intelligent AI assistant built on advanced Large Language Models (e.g., Gemini). It is aware of surrounding weather data, context, and multi-language support (like Telugu), offering dynamic guidance straight from the UI.
-- **🗺️ Live Global Mapping**: Integrates `react-leaflet` to visualize geographical locations.
-- **📊 Real-time Data Analytics**: Dashboards that visualize live updates on predictions, sensor logs, and agricultural insights via `recharts`.
-- **🔐 Role-Based Access Profiles**: Tailored experiences for Citizens, Officers, and Admins to manage and view relevant data.
+---
 
-## 💻 Tech Stack
+## Architecture
 
-- **Frontend**: React 18, Vite, Tailwind CSS, shadcn/ui, Framer Motion, and Recharts.
-- **Backend**: Node.js, Express.js.
-- **Database**: Drizzle ORM, MySQL.
-- **Machine Learning**: Python 3, Scikit-Learn, CatBoost, XGBoost.
-- **Language**: TypeScript across the core stacks natively handling type definitions and forms (via Zod).
-
-## 🚀 Getting Started
-
-Follow these instructions to set up the project locally on your machine.
-
-### Prerequisites
-
-Ensure you have the following installed:
-- [Node.js](https://nodejs.org/en/) (v16 or higher)
-- [Python 3.8+](https://www.python.org/downloads/) (to run the ML models)
-- MySQL Server (XAMPP/WAMP or a standalone local instace)
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/yourusername/harvestmind.git
-cd harvestmind
+```text
+Frontend (Cloudflare Pages — React + Vite toolchain; client/src recovery pending)
+   │  HTTPS + CORS (VITE_API_BASE_URL — no secrets in frontend)
+   ▼
+Node.js + Express API Gateway (Render Free Web Service, process.env.PORT)
+   ├── REST API, Auth & Persistent Session Store (express_sessions)
+   ├── Drizzle ORM + mysql2 over TLS (shared/schema.ts)
+   ├── External APIs: Gemini, OpenWeather, Data.gov.in, Twilio
+   └── ML Proxy (ML_SERVICE_URL)
+          ▼
+Python Flask ML & Satellite Service (ml-service/main.py)
+   ├── CatBoost Yield Model (yield_catboost_model.cbm)
+   ├── XGBoost Fertilizer Model (fertilizer_xgb_model.json + .pkl encoders)
+   ├── Google Earth Engine Sentinel-2 NDVI Analysis
+   └── Open-Meteo Archive Weather Timeseries
+          ▼
+MySQL / TiDB Cloud Starter (TLS required; Railway recovery pending)
 ```
 
-### 2. Install Dependencies
+## Tech Stack
 
-Install the necessary Node.js packages:
+- **Frontend:** React 18, Vite 5.4, Tailwind CSS, Wouter, React Query, Leaflet (`client/`, `vite.config.ts`)
+- **Backend:** Node.js (v22 verified), Express 4, TypeScript, Drizzle ORM, `mysql2` (`server/`)
+- **ML / Satellite:** Python 3.11, Flask, Gunicorn, CatBoost, XGBoost, scikit-learn, Pandas, NumPy, `earthengine-api` (`ml-service/`)
+- **Database:** MySQL / TiDB Cloud Starter (MySQL-compatible, TLS required)
 
-```bash
-npm install
+## Folder Structure
+
+```text
+.
+├── client/          # Frontend assets, HTML pages, JS/CSS, and client/src/
+├── server/          # Express API gateway, Drizzle DB pool, auth, ML proxy
+├── shared/          # Drizzle MySQL schema (shared/schema.ts)
+├── ml-service/      # Flask ML service, trained models, datasets, requirements
+├── docs/deployment/ # Architecture audit, security design, recovery & migration plans
+├── .env.example     # Backend environment variable template
+└── ml-service/.env.example
 ```
 
-Install the required Python packages for the Machine Learning models (create a `requirements.txt` if needed, or install locally):
+## Local Setup
 
-```bash
-pip install pandas numpy scikit-learn catboost xgboost
+### 1. Environment Variables
+Copy the example templates and fill them locally (**never commit `.env`**):
+```powershell
+Copy-Item .env.example .env
+Copy-Item ml-service\.env.example ml-service\.env
 ```
 
-### 3. Setup Environment Variables
-
-Create a `.env` file in the root directory (or use your existing configuration). An example connection string:
-
-```env
-DATABASE_URL="mysql://student:Student%40123@localhost:3306/agripredict"
-SESSION_SECRET="your-super-secret-session-key"
-PORT=5000
-```
-*(Also, add any necessary API keys, like Gemini, in the required `.env` paths or `api-keys.json`)*.
-
-### 4. Database Setup
-
-Create the MySQL database as defined in your connection string. Then, push the schema to automatically create the required tables:
-
-```bash
+### 2. Database Setup
+Ensure MySQL is running and `DATABASE_URL` in `.env` points to your local database, then push schema carefully:
+```powershell
 npm run db:push
 ```
 
-### 5. Run the Application
-
-Start the development server. This single command builds the frontend using Vite and runs the Express backend server concurrently:
-
-```bash
+### 3. Node.js Backend Startup
+```powershell
+npm install
 npm run dev
+# Health check: http://localhost:5000/health
 ```
 
-Visit the application locally in your browser at `http://localhost:5000`.
-
-## 📦 Building for Production
-
-To create a production-optimized build of your system, run:
-
-```bash
-npm run build
+### 4. Python ML Service Startup
+```powershell
+python -m venv ml-service\.venv
+ml-service\.venv\Scripts\python.exe -m pip install -r ml-service\requirements.txt
+ml-service\.venv\Scripts\python.exe ml-service\main.py
+# Health check: http://127.0.0.1:5001/health
 ```
 
-The compiled website and server entry files are output to the `dist` folder. You can test the production build locally via:
+### 5. Frontend Startup
+Currently, Express serves `client/` on `http://localhost:5000`. React/Vite configuration is preserved in `vite.config.ts` (`outDir: "dist/client"`). See `docs/deployment/react-source-recovery-report.md` before running `npm run build`.
 
-```bash
-npm run start
-```
+## Required Environment Variables
 
-## 🌍 Global Deployment
+See `.env.example` and `ml-service/.env.example` for the full list:
+- **Backend:** `NODE_ENV`, `PORT`, `DATABASE_URL`, `SESSION_SECRET`, `FRONTEND_ORIGIN`, `ML_SERVICE_URL`, `GEMINI_API_KEY`, `WEATHER_API_KEY`, `GOV_API_KEY`, `NASA_API_KEY`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER`
+- **ML Service:** `PORT`, `GEE_CREDENTIALS_JSON`, `GEE_PROJECT_ID`, `OPENBLAS_NUM_THREADS`, `OMP_NUM_THREADS`
+- **Frontend (public only):** `VITE_API_BASE_URL`
 
-This repository requires both **Node.js** and **Python**. When deploying to a PaaS like Render or Railway:
-1. Ensure your `.env` variables (Database URL, API Keys) are added strictly in the hosting provider dashboard.
-2. Ensure you have a `requirements.txt` pushed to your root branch.
-3. Establish the build command as `npm run build` and start command as `npm run start`. 
+## Known Limitations & Blockers
 
-## 📝 License
-
-This project is licensed under the MIT License.
+1. **Unresolved hardcoded credentials** exist in `server/routes.ts` (Twilio & admin login) and default local DB fallback URIs in `server/db.ts` / `drizzle.config.ts` — must be removed and rotated before pushing publicly.
+2. **Authentication overhaul pending:** `x-local-dev-user` production bypass, plaintext password storage in `users.profile_image_url`, and missing persistent `express_sessions` store must be remediated per `docs/deployment/security-design.md`.
+3. **Cross-site cookies (`*.pages.dev` → `*.onrender.com`):** Safari ITP blocks third-party cookies by default without a custom domain.
+4. **Render Free tier limits:** 512 MB RAM (Linux cgroup test for ML service pending), 15-min sleep (~1 min wake-up), 750 shared hrs/mo, 5 GB/mo egress. Never add a credit card if you want strict hard-stop zero billing.
+5. **TiDB Cloud Starter limits:** 5 GiB row storage / 50M RUs/mo per instance; 6 MiB single-row limit (`MEDIUMTEXT` media).
+6. **React source recovery pending:** Original 72 Replit React files live in the legacy repo's commit `e2fb336`; the newer `dist/client/` bundle source was not present in the original Git history.
